@@ -1,0 +1,433 @@
+---
+import MainVisualizer from '../components/MainVisualizer3D';
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Algorithm Visualizer</title>
+    <script src="https://unpkg.com/htmx.org@1.9.12"></script>
+    <style>
+      :root {
+        --bg-primary: #f8fafc;
+        --bg-secondary: #ffffff;
+        --bg-tertiary: #eef2ff;
+        --text-primary: #0f172a;
+        --text-secondary: #334155;
+        --text-muted: #64748b;
+        --border-light: #e2e8f0;
+        --accent: #2563eb;
+        --accent-hover: #1d4ed8;
+      }
+      [data-theme='dark'] {
+        --bg-primary: #0f172a;
+        --bg-secondary: #111827;
+        --bg-tertiary: #1f2937;
+        --text-primary: #e2e8f0;
+        --text-secondary: #cbd5e1;
+        --text-muted: #94a3b8;
+        --border-light: #334155;
+        --accent: #60a5fa;
+        --accent-hover: #3b82f6;
+      }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+        background: linear-gradient(135deg, var(--bg-primary), var(--bg-tertiary));
+        color: var(--text-primary);
+      }
+      header {
+        padding: 18px 24px;
+        border-bottom: 1px solid var(--border-light);
+        background: var(--bg-secondary);
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+      }
+      #themeToggle {
+        width: 44px;
+        height: 44px;
+        border-radius: 999px;
+        border: 1px solid var(--border-light);
+        background: var(--bg-tertiary);
+        color: var(--text-primary);
+        font-size: 20px;
+        cursor: pointer;
+      }
+      .shell {
+        display: grid;
+        grid-template-columns: 360px 1fr;
+        gap: 20px;
+        padding: 20px;
+      }
+      .card {
+        background: var(--bg-secondary);
+        border: 1px solid var(--border-light);
+        border-radius: 12px;
+        padding: 16px;
+        margin-bottom: 12px;
+      }
+      .section-title {
+        font-size: 12px;
+        color: var(--text-secondary);
+        text-transform: uppercase;
+        font-weight: 700;
+        margin-bottom: 12px;
+      }
+      .field { margin-bottom: 12px; }
+      label { display: block; font-size: 13px; margin-bottom: 6px; }
+      input, select {
+        width: 100%;
+        padding: 10px;
+        border: 1px solid var(--border-light);
+        border-radius: 8px;
+        background: var(--bg-primary);
+        color: var(--text-primary);
+      }
+      button {
+        padding: 10px 14px;
+        border: none;
+        border-radius: 8px;
+        background: var(--accent);
+        color: #fff;
+        cursor: pointer;
+      }
+      button:hover { background: var(--accent-hover); }
+      .viewer {
+        background: var(--bg-secondary);
+        border: 1px solid var(--border-light);
+        border-radius: 12px;
+        overflow: hidden;
+        resize: vertical;
+        min-height: 520px;
+        max-height: 88vh;
+        display: flex;
+        flex-direction: column;
+      }
+      .viewer-body {
+        flex: 1;
+        min-height: 0;
+        overflow: auto;
+      }
+      .controls {
+        padding: 12px 16px;
+        border-top: 1px solid var(--border-light);
+        display: flex;
+        gap: 10px;
+        align-items: center;
+        flex-wrap: wrap;
+        background: var(--bg-secondary);
+        position: relative;
+        z-index: 5;
+        position: sticky;
+        bottom: 0;
+      }
+      .controls button {
+        min-width: 74px;
+        height: 36px;
+        padding: 0 12px;
+        border-radius: 8px;
+        border: 1px solid var(--border-light);
+        background: var(--accent);
+        color: #fff;
+        font-weight: 700;
+      }
+      .progress { flex: 1; height: 5px; border-radius: 4px; background: var(--bg-tertiary); cursor: pointer; }
+      .progress-fill { height: 100%; width: 0%; background: var(--accent); border-radius: 4px; }
+      .muted { color: var(--text-muted); font-size: 12px; }
+      .points { margin: 8px 0 0 16px; padding: 0; color: var(--text-secondary); font-size: 12px; }
+      .points li { margin-bottom: 4px; }
+      .step { min-width: 72px; text-align: right; font-size: 12px; color: var(--text-muted); }
+      @media (max-width: 980px) {
+        .shell { grid-template-columns: 1fr; }
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <div>
+        <h2 style="margin:0;">Interactive Algorithm Visualizer</h2>
+        <p style="margin:4px 0 0 0;color:var(--text-muted);">Sorting in bars, others in dedicated structures.</p>
+      </div>
+      <button id="themeToggle" aria-label="Toggle theme">🌙</button>
+    </header>
+
+    <div class="shell">
+      <aside>
+        <div class="card">
+          <div class="section-title">Algorithm</div>
+          <div class="field">
+            <label for="algoSelect">Choose algorithm</label>
+            <select id="algoSelect">
+              <option value="bubble-sort">Bubble Sort</option>
+              <option value="selection-sort">Selection Sort</option>
+              <option value="insertion-sort">Insertion Sort</option>
+              <option value="bfs">Graph BFS</option>
+              <option value="dfs">Graph DFS</option>
+              <option value="dijkstra-shortest-path">Dijkstra Shortest Path</option>
+              <option value="linked-list">Linked List</option>
+              <option value="queue">Queue</option>
+              <option value="stack">Stack</option>
+              <option value="bst-insert">BST Insert</option>
+            </select>
+          </div>
+          <form id="visualizeForm" hx-post="/api/visualize/bubble-sort" hx-target="#frames-store" hx-swap="innerHTML">
+            <div id="controls-sorting" class="field">
+              <label for="n">Array length</label>
+              <input id="n" name="n" type="number" min="5" max="25" value="20" />
+            </div>
+            <div id="controls-graph-count" class="field" style="display:none;">
+              <label for="count">Node count</label>
+              <input id="count" name="count" type="number" min="5" max="10" value="7" />
+            </div>
+            <div id="controls-dijkstra" style="display:none;">
+              <div class="field"><label for="w">Grid width</label><input id="w" name="w" type="number" min="5" max="12" value="10" /></div>
+              <div class="field"><label for="h">Grid height</label><input id="h" name="h" type="number" min="5" max="12" value="10" /></div>
+              <div class="field"><label for="obstacleDensity">Obstacle density</label><input id="obstacleDensity" name="obstacleDensity" type="number" min="0" max="0.45" step="0.05" value="0.2" /></div>
+            </div>
+            <div id="controls-tree" class="field" style="display:none;">
+              <label for="treeCount">Insert count</label>
+              <input id="treeCount" name="count" type="number" min="3" max="14" value="10" />
+            </div>
+            <div id="controls-linear" class="field" style="display:none;">
+              <label for="linearCount">Element count</label>
+              <input id="linearCount" name="count" type="number" min="4" max="12" value="8" />
+            </div>
+            <button id="submitBtn" type="submit">Generate & Visualize</button>
+          </form>
+        </div>
+        <div class="card">
+          <div class="section-title">Details</div>
+          <p id="details" class="muted"></p>
+          <p id="complexity" class="muted"></p>
+          <ul id="algoPoints" class="points"></ul>
+        </div>
+      </aside>
+
+      <section class="viewer">
+        <div class="viewer-body"><MainVisualizer client:load /></div>
+        <div class="controls">
+          <button id="prevBtn" type="button">Prev</button>
+          <button id="playBtn" type="button">Play</button>
+          <button id="nextBtn" type="button">Next</button>
+          <input id="speedControl" type="range" min="100" max="2000" step="50" value="450" />
+          <div id="progressBar" class="progress"><div id="progressFill" class="progress-fill"></div></div>
+          <div id="stepText" class="step">0 / 0</div>
+        </div>
+      </section>
+    </div>
+
+    <div id="frames-store" style="display:none;"></div>
+
+    <script is:inline>
+      (function () {
+        var endpoints = {
+          'bubble-sort': '/api/visualize/bubble-sort',
+          'selection-sort': '/api/visualize/selection-sort',
+          'insertion-sort': '/api/visualize/insertion-sort',
+          'bfs': '/api/visualize/bfs',
+          'dfs': '/api/visualize/dfs',
+          'dijkstra-shortest-path': '/api/visualize/dijkstra-shortest-path',
+          'linked-list': '/api/visualize/linked-list',
+          'queue': '/api/visualize/queue',
+          'stack': '/api/visualize/stack',
+          'bst-insert': '/api/visualize/bst-insert'
+        };
+        var descriptions = {
+          'bubble-sort': 'Bubble Sort using bar graph.',
+          'selection-sort': 'Selection Sort using bar graph.',
+          'insertion-sort': 'Insertion Sort using bar graph.',
+          'bfs': 'BFS graph traversal with queue state.',
+          'dfs': 'DFS graph traversal with stack state.',
+          'dijkstra-shortest-path': 'Dijkstra shortest path traversal.',
+          'linked-list': 'Linked list node-by-node visualization.',
+          'queue': 'FIFO queue visualization.',
+          'stack': 'LIFO stack visualization.',
+          'bst-insert': 'BST insertion with node-edge tree layout.'
+        };
+        var complexities = {
+          'bubble-sort': 'TC: O(n^2), SC: O(1)',
+          'selection-sort': 'TC: O(n^2), SC: O(1)',
+          'insertion-sort': 'Best O(n), Worst O(n^2), SC: O(1)',
+          'bfs': 'TC: O(V+E), SC: O(V)',
+          'dfs': 'TC: O(V+E), SC: O(V)',
+          'dijkstra-shortest-path': 'TC: O((V+E)logV), SC: O(V)',
+          'linked-list': 'Access O(n), insert/delete head O(1)',
+          'queue': 'Enqueue/Dequeue O(1), SC: O(n)',
+          'stack': 'Push/Pop O(1), SC: O(n)',
+          'bst-insert': 'Average O(logn), Worst O(n)'
+        };
+        var points = {
+          'bubble-sort': ['Adjacent comparison and swap', 'Stable sorting approach', 'Simple learning algorithm', 'Works in-place', 'Slow for large datasets'],
+          'selection-sort': ['Select minimum each pass', 'In-place operation', 'Low swap count', 'Usually unstable', 'Quadratic runtime'],
+          'insertion-sort': ['Builds sorted prefix', 'Great for nearly sorted arrays', 'Stable and in-place', 'Low overhead for small input', 'Worst-case quadratic time'],
+          'bfs': ['Queue-driven traversal', 'Level by level visiting', 'Shortest path in unweighted graph', 'Useful for connectivity', 'Complexity O(V+E)'],
+          'dfs': ['Stack/recursion driven', 'Depth-first exploration', 'Useful for cycle detection', 'Used in topological analysis', 'Complexity O(V+E)'],
+          'dijkstra-shortest-path': ['Shortest path for non-negative weights', 'Greedy distance relaxation', 'Tracks current best distances', 'Common in routing systems', 'Priority-queue optimization possible'],
+          'linked-list': ['Node + next pointer model', 'Sequential access only', 'Fast insert/delete at head', 'Dynamic memory friendly', 'Poor random access'],
+          'queue': ['FIFO behavior', 'Enqueue at rear', 'Dequeue at front', 'Used in scheduling/buffering', 'Core BFS structure'],
+          'stack': ['LIFO behavior', 'Push/pop from top', 'Used in recursion and undo', 'Used in DFS traversal', 'Constant-time core ops'],
+          'bst-insert': ['Left child < parent < right child', 'Insertion follows comparisons', 'In-order traversal becomes sorted', 'Average O(logn), skewed O(n)', 'Good for ordered dynamic sets']
+        };
+
+        var algoSelect = document.getElementById('algoSelect');
+        var form = document.getElementById('visualizeForm');
+        var details = document.getElementById('details');
+        var complexity = document.getElementById('complexity');
+        var algoPoints = document.getElementById('algoPoints');
+        var controlsSorting = document.getElementById('controls-sorting');
+        var controlsGraphCount = document.getElementById('controls-graph-count');
+        var controlsDijkstra = document.getElementById('controls-dijkstra');
+        var controlsTree = document.getElementById('controls-tree');
+        var controlsLinear = document.getElementById('controls-linear');
+        var themeToggle = document.getElementById('themeToggle');
+
+        function setVisibility(el, show) {
+          if (!el) return;
+          el.style.display = show ? 'block' : 'none';
+          var fields = el.querySelectorAll('input,select,textarea');
+          fields.forEach(function (f) { f.disabled = !show; });
+        }
+
+        function sync() {
+          var algo = algoSelect.value;
+          form.setAttribute('hx-post', endpoints[algo]);
+          details.textContent = descriptions[algo] || '';
+          complexity.textContent = complexities[algo] || '';
+          if (algoPoints) {
+            var list = points[algo] || [];
+            algoPoints.innerHTML = list.map(function (item) { return '<li>' + item + '</li>'; }).join('');
+          }
+          setVisibility(controlsSorting, algo.indexOf('sort') >= 0);
+          setVisibility(controlsGraphCount, algo === 'bfs' || algo === 'dfs' || algo === 'dijkstra-shortest-path');
+          setVisibility(controlsDijkstra, false);
+          setVisibility(controlsTree, algo === 'bst-insert');
+          setVisibility(controlsLinear, algo === 'linked-list' || algo === 'queue' || algo === 'stack');
+          window.dispatchEvent(new CustomEvent('algoChanged', { detail: { algo: algo } }));
+        }
+
+        var saved = localStorage.getItem('theme');
+        document.documentElement.dataset.theme = saved === 'dark' ? 'dark' : 'light';
+        themeToggle.textContent = document.documentElement.dataset.theme === 'dark' ? '☀️' : '🌙';
+        themeToggle.addEventListener('click', function () {
+          var dark = document.documentElement.dataset.theme !== 'dark';
+          document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+          localStorage.setItem('theme', dark ? 'dark' : 'light');
+          themeToggle.textContent = dark ? '☀️' : '🌙';
+        });
+
+        algoSelect.addEventListener('change', sync);
+        form.addEventListener('htmx:configRequest', function (evt) {
+          var algo = algoSelect.value;
+          var path = endpoints[algo];
+          if (path && evt && evt.detail) evt.detail.path = path;
+        });
+        sync();
+      })();
+
+      document.body.addEventListener('htmx:afterSwap', function () {
+        var root = document.getElementById('frames-store');
+        if (!root) return;
+        var frameDiv = root.querySelector('#frames-json-root');
+        if (!frameDiv) return;
+        var raw = (frameDiv.getAttribute('data-frames') || '').trim();
+        if (!raw) return;
+        try {
+          var payload = JSON.parse(raw);
+          if (!payload || !payload.algo) return;
+          window.__framesPayload = payload;
+          window.dispatchEvent(new CustomEvent('framesUpdated', { detail: payload }));
+        } catch (_e) {}
+      });
+
+      (function () {
+        var playBtn = document.getElementById('playBtn');
+        var prevBtn = document.getElementById('prevBtn');
+        var nextBtn = document.getElementById('nextBtn');
+        var speedControl = document.getElementById('speedControl');
+        var progressBar = document.getElementById('progressBar');
+        var progressFill = document.getElementById('progressFill');
+        var stepText = document.getElementById('stepText');
+        var payload = null;
+        var step = 0;
+        var timer = null;
+        var isPlaying = false;
+        var direction = 1;
+        var reversing = false;
+
+        function total() { return payload && payload.frames ? payload.frames.length : 0; }
+        function emit() {
+          if (!payload || !payload.frames || !payload.frames.length) return;
+          window.dispatchEvent(new CustomEvent('stepChange', { detail: { step: step, frame: payload.frames[step] } }));
+        }
+        function render() {
+          if (!playBtn || !prevBtn || !nextBtn || !progressFill || !stepText) return;
+          var t = total();
+          stepText.textContent = step + ' / ' + t;
+          progressFill.style.width = t ? (step / t) * 100 + '%' : '0%';
+          playBtn.textContent = isPlaying ? 'Pause' : 'Play';
+        }
+        function stop() {
+          isPlaying = false;
+          if (timer) clearInterval(timer);
+          timer = null;
+          direction = 1;
+          reversing = false;
+          render();
+        }
+        function start() {
+          if (!total()) return;
+          if (isPlaying) return;
+          isPlaying = true;
+          direction = 1;
+          reversing = false;
+          render();
+          timer = setInterval(function () {
+            var t = total();
+            if (!t) return stop();
+            if (direction > 0 && step >= t - 1) {
+              // Rewind animation back to start after completion.
+              direction = -1;
+              reversing = true;
+            } else if (direction < 0 && step <= 0) {
+              return stop();
+            }
+            step += direction;
+            if (step < 0) step = 0;
+            if (step > t - 1) step = t - 1;
+            emit();
+            render();
+          }, parseInt(speedControl.value, 10));
+        }
+        if (!playBtn || !prevBtn || !nextBtn || !speedControl || !progressBar || !progressFill || !stepText) return;
+        playBtn.addEventListener('click', function () { isPlaying ? stop() : start(); });
+        prevBtn.addEventListener('click', function () { if (step <= 0) return; stop(); step--; emit(); render(); });
+        nextBtn.addEventListener('click', function () { if (step >= total() - 1) return; stop(); step++; emit(); render(); });
+        speedControl.addEventListener('input', function () { if (isPlaying) { stop(); start(); } });
+        progressBar.addEventListener('click', function (e) {
+          var t = total();
+          if (!t) return;
+          var rect = progressBar.getBoundingClientRect();
+          var ratio = (e.clientX - rect.left) / rect.width;
+          step = Math.max(0, Math.min(t - 1, Math.floor(ratio * t)));
+          stop();
+          emit();
+          render();
+        });
+        window.addEventListener('framesUpdated', function (e) {
+          payload = e.detail;
+          step = 0;
+          stop();
+          emit();
+          render();
+          start();
+        });
+        render();
+      })();
+    </script>
+  </body>
+</html>
+

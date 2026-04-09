@@ -1,0 +1,207 @@
+<!DOCTYPE html><html lang="en" data-astro-cid-j7pv25f6> <head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Algorithm Visualizer</title><script type="module" src="/_astro/index.astro_astro_type_script_index_0_lang.KQYZ7A9h.js"></script><style>:root{--bg-primary: #f8fafc;--bg-secondary: #ffffff;--bg-tertiary: #eef2ff;--text-primary: #0f172a;--text-secondary: #334155;--text-muted: #64748b;--border-light: #e2e8f0;--accent: #2563eb;--accent-hover: #1d4ed8}[data-astro-cid-j7pv25f6][data-theme=dark]{--bg-primary: #0f172a;--bg-secondary: #111827;--bg-tertiary: #1f2937;--text-primary: #e2e8f0;--text-secondary: #cbd5e1;--text-muted: #94a3b8;--border-light: #334155;--accent: #60a5fa;--accent-hover: #3b82f6}[data-astro-cid-j7pv25f6]{box-sizing:border-box}body{margin:0;font-family:-apple-system,BlinkMacSystemFont,Segoe UI,sans-serif;background:linear-gradient(135deg,var(--bg-primary),var(--bg-tertiary));color:var(--text-primary)}header[data-astro-cid-j7pv25f6]{padding:18px 24px;border-bottom:1px solid var(--border-light);background:var(--bg-secondary);display:flex;justify-content:space-between;align-items:center}#themeToggle[data-astro-cid-j7pv25f6]{width:44px;height:44px;border-radius:999px;border:1px solid var(--border-light);background:var(--bg-tertiary);color:var(--text-primary);font-size:20px;cursor:pointer}.shell[data-astro-cid-j7pv25f6]{display:grid;grid-template-columns:360px 1fr;gap:20px;padding:20px}.card[data-astro-cid-j7pv25f6]{background:var(--bg-secondary);border:1px solid var(--border-light);border-radius:12px;padding:16px;margin-bottom:12px}.section-title[data-astro-cid-j7pv25f6]{font-size:12px;color:var(--text-secondary);text-transform:uppercase;font-weight:700;margin-bottom:12px}.field[data-astro-cid-j7pv25f6]{margin-bottom:12px}label[data-astro-cid-j7pv25f6]{display:block;font-size:13px;margin-bottom:6px}input[data-astro-cid-j7pv25f6],select[data-astro-cid-j7pv25f6]{width:100%;padding:10px;border:1px solid var(--border-light);border-radius:8px;background:var(--bg-primary);color:var(--text-primary)}button[data-astro-cid-j7pv25f6]{padding:10px 14px;border:none;border-radius:8px;background:var(--accent);color:#fff;cursor:pointer}button[data-astro-cid-j7pv25f6]:hover{background:var(--accent-hover)}.viewer[data-astro-cid-j7pv25f6]{background:var(--bg-secondary);border:1px solid var(--border-light);border-radius:12px;overflow:hidden;resize:vertical;min-height:520px;max-height:88vh;display:flex;flex-direction:column}.viewer-body[data-astro-cid-j7pv25f6]{flex:1;min-height:0;overflow:auto}.controls[data-astro-cid-j7pv25f6]{padding:12px 16px;border-top:1px solid var(--border-light);display:flex;gap:10px;align-items:center;flex-wrap:wrap;background:var(--bg-secondary);position:relative;z-index:5;position:sticky;bottom:0}.controls[data-astro-cid-j7pv25f6] button[data-astro-cid-j7pv25f6]{min-width:74px;height:36px;padding:0 12px;border-radius:8px;border:1px solid var(--border-light);background:var(--accent);color:#fff;font-weight:700}.progress[data-astro-cid-j7pv25f6]{flex:1;height:5px;border-radius:4px;background:var(--bg-tertiary);cursor:pointer}.progress-fill[data-astro-cid-j7pv25f6]{height:100%;width:0%;background:var(--accent);border-radius:4px}.muted[data-astro-cid-j7pv25f6]{color:var(--text-muted);font-size:12px}.points[data-astro-cid-j7pv25f6]{margin:8px 0 0 16px;padding:0;color:var(--text-secondary);font-size:12px}.points[data-astro-cid-j7pv25f6] li[data-astro-cid-j7pv25f6]{margin-bottom:4px}.step[data-astro-cid-j7pv25f6]{min-width:72px;text-align:right;font-size:12px;color:var(--text-muted)}@media(max-width:980px){.shell[data-astro-cid-j7pv25f6]{grid-template-columns:1fr}}
+</style></head> <body data-astro-cid-j7pv25f6> <header data-astro-cid-j7pv25f6> <div data-astro-cid-j7pv25f6> <h2 style="margin:0;" data-astro-cid-j7pv25f6>Interactive Algorithm Visualizer</h2> <p style="margin:4px 0 0 0;color:var(--text-muted);" data-astro-cid-j7pv25f6>Sorting in bars, others in dedicated structures.</p> </div> <button id="themeToggle" aria-label="Toggle theme" data-astro-cid-j7pv25f6>🌙</button> </header> <div class="shell" data-astro-cid-j7pv25f6> <aside data-astro-cid-j7pv25f6> <div class="card" data-astro-cid-j7pv25f6> <div class="section-title" data-astro-cid-j7pv25f6>Algorithm</div> <div class="field" data-astro-cid-j7pv25f6> <label for="algoSelect" data-astro-cid-j7pv25f6>Choose algorithm</label> <select id="algoSelect" data-astro-cid-j7pv25f6> <option value="bubble-sort" data-astro-cid-j7pv25f6>Bubble Sort</option> <option value="selection-sort" data-astro-cid-j7pv25f6>Selection Sort</option> <option value="insertion-sort" data-astro-cid-j7pv25f6>Insertion Sort</option> <option value="bfs" data-astro-cid-j7pv25f6>Graph BFS</option> <option value="dfs" data-astro-cid-j7pv25f6>Graph DFS</option> <option value="dijkstra-shortest-path" data-astro-cid-j7pv25f6>Dijkstra Shortest Path</option> <option value="linked-list" data-astro-cid-j7pv25f6>Linked List</option> <option value="queue" data-astro-cid-j7pv25f6>Queue</option> <option value="stack" data-astro-cid-j7pv25f6>Stack</option> <option value="bst-insert" data-astro-cid-j7pv25f6>BST Insert</option> </select> </div> <form id="visualizeForm" hx-post="/api/visualize/bubble-sort" hx-target="#frames-store" hx-swap="innerHTML" data-astro-cid-j7pv25f6> <div id="controls-sorting" class="field" data-astro-cid-j7pv25f6> <label for="n" data-astro-cid-j7pv25f6>Array length</label> <input id="n" name="n" type="number" min="5" max="25" value="20" data-astro-cid-j7pv25f6> </div> <div id="controls-graph-count" class="field" style="display:none;" data-astro-cid-j7pv25f6> <label for="count" data-astro-cid-j7pv25f6>Node count</label> <input id="count" name="count" type="number" min="5" max="10" value="7" data-astro-cid-j7pv25f6> </div> <div id="controls-dijkstra" style="display:none;" data-astro-cid-j7pv25f6> <div class="field" data-astro-cid-j7pv25f6><label for="w" data-astro-cid-j7pv25f6>Grid width</label><input id="w" name="w" type="number" min="5" max="12" value="10" data-astro-cid-j7pv25f6></div> <div class="field" data-astro-cid-j7pv25f6><label for="h" data-astro-cid-j7pv25f6>Grid height</label><input id="h" name="h" type="number" min="5" max="12" value="10" data-astro-cid-j7pv25f6></div> <div class="field" data-astro-cid-j7pv25f6><label for="obstacleDensity" data-astro-cid-j7pv25f6>Obstacle density</label><input id="obstacleDensity" name="obstacleDensity" type="number" min="0" max="0.45" step="0.05" value="0.2" data-astro-cid-j7pv25f6></div> </div> <div id="controls-tree" class="field" style="display:none;" data-astro-cid-j7pv25f6> <label for="treeCount" data-astro-cid-j7pv25f6>Insert count</label> <input id="treeCount" name="count" type="number" min="3" max="14" value="10" data-astro-cid-j7pv25f6> </div> <div id="controls-linear" class="field" style="display:none;" data-astro-cid-j7pv25f6> <label for="linearCount" data-astro-cid-j7pv25f6>Element count</label> <input id="linearCount" name="count" type="number" min="4" max="12" value="8" data-astro-cid-j7pv25f6> </div> <button id="submitBtn" type="submit" data-astro-cid-j7pv25f6>Generate & Visualize</button> </form> </div> <div class="card" data-astro-cid-j7pv25f6> <div class="section-title" data-astro-cid-j7pv25f6>Details</div> <p id="details" class="muted" data-astro-cid-j7pv25f6></p> <p id="complexity" class="muted" data-astro-cid-j7pv25f6></p> <ul id="algoPoints" class="points" data-astro-cid-j7pv25f6></ul> </div> </aside> <section class="viewer" data-astro-cid-j7pv25f6> <div class="viewer-body" data-astro-cid-j7pv25f6><style>astro-island,astro-slot,astro-static-slot{display:contents}</style><script>(()=>{var e=async t=>{await(await t())()};(self.Astro||(self.Astro={})).load=e;window.dispatchEvent(new Event("astro:load"));})();</script><script>(()=>{var A=Object.defineProperty;var g=(i,o,a)=>o in i?A(i,o,{enumerable:!0,configurable:!0,writable:!0,value:a}):i[o]=a;var d=(i,o,a)=>g(i,typeof o!="symbol"?o+"":o,a);{let i={0:t=>m(t),1:t=>a(t),2:t=>new RegExp(t),3:t=>new Date(t),4:t=>new Map(a(t)),5:t=>new Set(a(t)),6:t=>BigInt(t),7:t=>new URL(t),8:t=>new Uint8Array(t),9:t=>new Uint16Array(t),10:t=>new Uint32Array(t),11:t=>1/0*t},o=t=>{let[l,e]=t;return l in i?i[l](e):void 0},a=t=>t.map(o),m=t=>typeof t!="object"||t===null?t:Object.fromEntries(Object.entries(t).map(([l,e])=>[l,o(e)]));class y extends HTMLElement{constructor(){super(...arguments);d(this,"Component");d(this,"hydrator");d(this,"hydrate",async()=>{var b;if(!this.hydrator||!this.isConnected)return;let e=(b=this.parentElement)==null?void 0:b.closest("astro-island[ssr]");if(e){e.addEventListener("astro:hydrate",this.hydrate,{once:!0});return}let c=this.querySelectorAll("astro-slot"),n={},h=this.querySelectorAll("template[data-astro-template]");for(let r of h){let s=r.closest(this.tagName);s!=null&&s.isSameNode(this)&&(n[r.getAttribute("data-astro-template")||"default"]=r.innerHTML,r.remove())}for(let r of c){let s=r.closest(this.tagName);s!=null&&s.isSameNode(this)&&(n[r.getAttribute("name")||"default"]=r.innerHTML)}let p;try{p=this.hasAttribute("props")?m(JSON.parse(this.getAttribute("props"))):{}}catch(r){let s=this.getAttribute("component-url")||"<unknown>",v=this.getAttribute("component-export");throw v&&(s+=` (export ${v})`),console.error(`[hydrate] Error parsing props for component ${s}`,this.getAttribute("props"),r),r}let u;await this.hydrator(this)(this.Component,p,n,{client:this.getAttribute("client")}),this.removeAttribute("ssr"),this.dispatchEvent(new CustomEvent("astro:hydrate"))});d(this,"unmount",()=>{this.isConnected||this.dispatchEvent(new CustomEvent("astro:unmount"))})}disconnectedCallback(){document.removeEventListener("astro:after-swap",this.unmount),document.addEventListener("astro:after-swap",this.unmount,{once:!0})}connectedCallback(){if(!this.hasAttribute("await-children")||document.readyState==="interactive"||document.readyState==="complete")this.childrenConnectedCallback();else{let e=()=>{document.removeEventListener("DOMContentLoaded",e),c.disconnect(),this.childrenConnectedCallback()},c=new MutationObserver(()=>{var n;((n=this.lastChild)==null?void 0:n.nodeType)===Node.COMMENT_NODE&&this.lastChild.nodeValue==="astro:end"&&(this.lastChild.remove(),e())});c.observe(this,{childList:!0}),document.addEventListener("DOMContentLoaded",e)}}async childrenConnectedCallback(){let e=this.getAttribute("before-hydration-url");e&&await import(e),this.start()}async start(){let e=JSON.parse(this.getAttribute("opts")),c=this.getAttribute("client");if(Astro[c]===void 0){window.addEventListener(`astro:${c}`,()=>this.start(),{once:!0});return}try{await Astro[c](async()=>{let n=this.getAttribute("renderer-url"),[h,{default:p}]=await Promise.all([import(this.getAttribute("component-url")),n?import(n):()=>()=>{}]),u=this.getAttribute("component-export")||"default";if(!u.includes("."))this.Component=h[u];else{this.Component=h;for(let f of u.split("."))this.Component=this.Component[f]}return this.hydrator=p,this.hydrate},e,this)}catch(n){console.error(`[astro-island] Error hydrating ${this.getAttribute("component-url")}`,n)}}attributeChangedCallback(){this.hydrate()}}d(y,"observedAttributes",["props"]),customElements.get("astro-island")||customElements.define("astro-island",y)}})();</script><astro-island uid="2r3kjG" prefix="r1" component-url="/_astro/MainVisualizer3D.Baf6tyRw.js" component-export="default" renderer-url="/_astro/client.Dc9Vh3na.js" props="{&quot;data-astro-cid-j7pv25f6&quot;:[0,true]}" ssr client="load" opts="{&quot;name&quot;:&quot;MainVisualizer&quot;,&quot;value&quot;:true}" await-children><div style="display:flex;flex-direction:column;align-items:center;justify-content:center;height:100%;padding:40px;text-align:center;color:#666;background:linear-gradient(135deg, #f8f9fa 0%, #f0f2f5 100%)"><div style="font-size:48px;margin-bottom:20px">🎬</div><h2 style="margin:0 0 10px 0;color:#333">Algorithm Visualizer</h2><p style="margin:0;font-size:16px">Select an algorithm and click &quot;Generate &amp; Visualize&quot; to see it in action</p></div><!--astro:end--></astro-island></div> <div class="controls" data-astro-cid-j7pv25f6> <button id="prevBtn" type="button" data-astro-cid-j7pv25f6>Prev</button> <button id="playBtn" type="button" data-astro-cid-j7pv25f6>Play</button> <button id="nextBtn" type="button" data-astro-cid-j7pv25f6>Next</button> <input id="speedControl" type="range" min="100" max="2000" step="50" value="450" data-astro-cid-j7pv25f6> <div id="progressBar" class="progress" data-astro-cid-j7pv25f6><div id="progressFill" class="progress-fill" data-astro-cid-j7pv25f6></div></div> <div id="stepText" class="step" data-astro-cid-j7pv25f6>0 / 0</div> </div> </section> </div> <div id="frames-store" style="display:none;" data-astro-cid-j7pv25f6></div> <script>
+      (function () {
+        var endpoints = {
+          'bubble-sort': '/api/visualize/bubble-sort',
+          'selection-sort': '/api/visualize/selection-sort',
+          'insertion-sort': '/api/visualize/insertion-sort',
+          'bfs': '/api/visualize/bfs',
+          'dfs': '/api/visualize/dfs',
+          'dijkstra-shortest-path': '/api/visualize/dijkstra-shortest-path',
+          'linked-list': '/api/visualize/linked-list',
+          'queue': '/api/visualize/queue',
+          'stack': '/api/visualize/stack',
+          'bst-insert': '/api/visualize/bst-insert'
+        };
+        var descriptions = {
+          'bubble-sort': 'Bubble Sort using bar graph.',
+          'selection-sort': 'Selection Sort using bar graph.',
+          'insertion-sort': 'Insertion Sort using bar graph.',
+          'bfs': 'BFS graph traversal with queue state.',
+          'dfs': 'DFS graph traversal with stack state.',
+          'dijkstra-shortest-path': 'Dijkstra shortest path traversal.',
+          'linked-list': 'Linked list node-by-node visualization.',
+          'queue': 'FIFO queue visualization.',
+          'stack': 'LIFO stack visualization.',
+          'bst-insert': 'BST insertion with node-edge tree layout.'
+        };
+        var complexities = {
+          'bubble-sort': 'TC: O(n^2), SC: O(1)',
+          'selection-sort': 'TC: O(n^2), SC: O(1)',
+          'insertion-sort': 'Best O(n), Worst O(n^2), SC: O(1)',
+          'bfs': 'TC: O(V+E), SC: O(V)',
+          'dfs': 'TC: O(V+E), SC: O(V)',
+          'dijkstra-shortest-path': 'TC: O((V+E)logV), SC: O(V)',
+          'linked-list': 'Access O(n), insert/delete head O(1)',
+          'queue': 'Enqueue/Dequeue O(1), SC: O(n)',
+          'stack': 'Push/Pop O(1), SC: O(n)',
+          'bst-insert': 'Average O(logn), Worst O(n)'
+        };
+        var points = {
+          'bubble-sort': ['Adjacent comparison and swap', 'Stable sorting approach', 'Simple learning algorithm', 'Works in-place', 'Slow for large datasets'],
+          'selection-sort': ['Select minimum each pass', 'In-place operation', 'Low swap count', 'Usually unstable', 'Quadratic runtime'],
+          'insertion-sort': ['Builds sorted prefix', 'Great for nearly sorted arrays', 'Stable and in-place', 'Low overhead for small input', 'Worst-case quadratic time'],
+          'bfs': ['Queue-driven traversal', 'Level by level visiting', 'Shortest path in unweighted graph', 'Useful for connectivity', 'Complexity O(V+E)'],
+          'dfs': ['Stack/recursion driven', 'Depth-first exploration', 'Useful for cycle detection', 'Used in topological analysis', 'Complexity O(V+E)'],
+          'dijkstra-shortest-path': ['Shortest path for non-negative weights', 'Greedy distance relaxation', 'Tracks current best distances', 'Common in routing systems', 'Priority-queue optimization possible'],
+          'linked-list': ['Node + next pointer model', 'Sequential access only', 'Fast insert/delete at head', 'Dynamic memory friendly', 'Poor random access'],
+          'queue': ['FIFO behavior', 'Enqueue at rear', 'Dequeue at front', 'Used in scheduling/buffering', 'Core BFS structure'],
+          'stack': ['LIFO behavior', 'Push/pop from top', 'Used in recursion and undo', 'Used in DFS traversal', 'Constant-time core ops'],
+          'bst-insert': ['Left child < parent < right child', 'Insertion follows comparisons', 'In-order traversal becomes sorted', 'Average O(logn), skewed O(n)', 'Good for ordered dynamic sets']
+        };
+
+        var algoSelect = document.getElementById('algoSelect');
+        var form = document.getElementById('visualizeForm');
+        var details = document.getElementById('details');
+        var complexity = document.getElementById('complexity');
+        var algoPoints = document.getElementById('algoPoints');
+        var controlsSorting = document.getElementById('controls-sorting');
+        var controlsGraphCount = document.getElementById('controls-graph-count');
+        var controlsDijkstra = document.getElementById('controls-dijkstra');
+        var controlsTree = document.getElementById('controls-tree');
+        var controlsLinear = document.getElementById('controls-linear');
+        var themeToggle = document.getElementById('themeToggle');
+
+        function setVisibility(el, show) {
+          if (!el) return;
+          el.style.display = show ? 'block' : 'none';
+          var fields = el.querySelectorAll('input,select,textarea');
+          fields.forEach(function (f) { f.disabled = !show; });
+        }
+
+        function sync() {
+          var algo = algoSelect.value;
+          form.setAttribute('hx-post', endpoints[algo]);
+          details.textContent = descriptions[algo] || '';
+          complexity.textContent = complexities[algo] || '';
+          if (algoPoints) {
+            var list = points[algo] || [];
+            algoPoints.innerHTML = list.map(function (item) { return '<li>' + item + '</li>'; }).join('');
+          }
+          setVisibility(controlsSorting, algo.indexOf('sort') >= 0);
+          setVisibility(controlsGraphCount, algo === 'bfs' || algo === 'dfs' || algo === 'dijkstra-shortest-path');
+          setVisibility(controlsDijkstra, false);
+          setVisibility(controlsTree, algo === 'bst-insert');
+          setVisibility(controlsLinear, algo === 'linked-list' || algo === 'queue' || algo === 'stack');
+          window.dispatchEvent(new CustomEvent('algoChanged', { detail: { algo: algo } }));
+        }
+
+        var saved = localStorage.getItem('theme');
+        document.documentElement.dataset.theme = saved === 'dark' ? 'dark' : 'light';
+        themeToggle.textContent = document.documentElement.dataset.theme === 'dark' ? '☀️' : '🌙';
+        themeToggle.addEventListener('click', function () {
+          var dark = document.documentElement.dataset.theme !== 'dark';
+          document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+          localStorage.setItem('theme', dark ? 'dark' : 'light');
+          themeToggle.textContent = dark ? '☀️' : '🌙';
+        });
+
+        algoSelect.addEventListener('change', sync);
+        form.addEventListener('htmx:configRequest', function (evt) {
+          var algo = algoSelect.value;
+          var path = endpoints[algo];
+          if (path && evt && evt.detail) evt.detail.path = path;
+        });
+        sync();
+      })();
+
+      document.body.addEventListener('htmx:afterSwap', function () {
+        var root = document.getElementById('frames-store');
+        if (!root) return;
+        var frameDiv = root.querySelector('#frames-json-root');
+        if (!frameDiv) return;
+        var raw = (frameDiv.getAttribute('data-frames') || '').trim();
+        if (!raw) return;
+        try {
+          var payload = JSON.parse(raw);
+          if (!payload || !payload.algo) return;
+          window.__framesPayload = payload;
+          window.dispatchEvent(new CustomEvent('framesUpdated', { detail: payload }));
+        } catch (_e) {}
+      });
+
+      (function () {
+        var playBtn = document.getElementById('playBtn');
+        var prevBtn = document.getElementById('prevBtn');
+        var nextBtn = document.getElementById('nextBtn');
+        var speedControl = document.getElementById('speedControl');
+        var progressBar = document.getElementById('progressBar');
+        var progressFill = document.getElementById('progressFill');
+        var stepText = document.getElementById('stepText');
+        var payload = null;
+        var step = 0;
+        var timer = null;
+        var isPlaying = false;
+        var direction = 1;
+        var reversing = false;
+
+        function total() { return payload && payload.frames ? payload.frames.length : 0; }
+        function emit() {
+          if (!payload || !payload.frames || !payload.frames.length) return;
+          window.dispatchEvent(new CustomEvent('stepChange', { detail: { step: step, frame: payload.frames[step] } }));
+        }
+        function render() {
+          if (!playBtn || !prevBtn || !nextBtn || !progressFill || !stepText) return;
+          var t = total();
+          stepText.textContent = step + ' / ' + t;
+          progressFill.style.width = t ? (step / t) * 100 + '%' : '0%';
+          playBtn.textContent = isPlaying ? 'Pause' : 'Play';
+        }
+        function stop() {
+          isPlaying = false;
+          if (timer) clearInterval(timer);
+          timer = null;
+          direction = 1;
+          reversing = false;
+          render();
+        }
+        function start() {
+          if (!total()) return;
+          if (isPlaying) return;
+          isPlaying = true;
+          direction = 1;
+          reversing = false;
+          render();
+          timer = setInterval(function () {
+            var t = total();
+            if (!t) return stop();
+            if (direction > 0 && step >= t - 1) {
+              // Rewind animation back to start after completion.
+              direction = -1;
+              reversing = true;
+            } else if (direction < 0 && step <= 0) {
+              return stop();
+            }
+            step += direction;
+            if (step < 0) step = 0;
+            if (step > t - 1) step = t - 1;
+            emit();
+            render();
+          }, parseInt(speedControl.value, 10));
+        }
+        if (!playBtn || !prevBtn || !nextBtn || !speedControl || !progressBar || !progressFill || !stepText) return;
+        playBtn.addEventListener('click', function () { isPlaying ? stop() : start(); });
+        prevBtn.addEventListener('click', function () { if (step <= 0) return; stop(); step--; emit(); render(); });
+        nextBtn.addEventListener('click', function () { if (step >= total() - 1) return; stop(); step++; emit(); render(); });
+        speedControl.addEventListener('input', function () { if (isPlaying) { stop(); start(); } });
+        progressBar.addEventListener('click', function (e) {
+          var t = total();
+          if (!t) return;
+          var rect = progressBar.getBoundingClientRect();
+          var ratio = (e.clientX - rect.left) / rect.width;
+          step = Math.max(0, Math.min(t - 1, Math.floor(ratio * t)));
+          stop();
+          emit();
+          render();
+        });
+        window.addEventListener('framesUpdated', function (e) {
+          payload = e.detail;
+          step = 0;
+          stop();
+          emit();
+          render();
+          start();
+        });
+        render();
+      })();
+    </script> </body> </html>
