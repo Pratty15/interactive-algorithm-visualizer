@@ -1,6 +1,6 @@
 import { renderers } from './renderers.mjs';
 import { c as createExports, s as serverEntrypointModule } from './chunks/_@astrojs-ssr-adapter_DJgUdoig.mjs';
-import { manifest } from './manifest_BMH3IxwS.mjs';
+import { manifest } from './manifest_BaPmQH45.mjs';
 
 const serverIslandMap = new Map();;
 
@@ -8,35 +8,39 @@ const _page0 = () => import('./pages/_image.astro.mjs');
 const _page1 = () => import('./pages/api/compute.astro.mjs');
 const _page2 = () => import('./pages/api/health.astro.mjs');
 const _page3 = () => import('./pages/api/visualize/bfs.astro.mjs');
-const _page4 = () => import('./pages/api/visualize/bst-insert.astro.mjs');
-const _page5 = () => import('./pages/api/visualize/bubble-sort.astro.mjs');
-const _page6 = () => import('./pages/api/visualize/dfs.astro.mjs');
-const _page7 = () => import('./pages/api/visualize/dijkstra-shortest-path.astro.mjs');
-const _page8 = () => import('./pages/api/visualize/graph-bfs.astro.mjs');
-const _page9 = () => import('./pages/api/visualize/graph-dfs.astro.mjs');
-const _page10 = () => import('./pages/api/visualize/insertion-sort.astro.mjs');
-const _page11 = () => import('./pages/api/visualize/linked-list.astro.mjs');
-const _page12 = () => import('./pages/api/visualize/queue.astro.mjs');
-const _page13 = () => import('./pages/api/visualize/selection-sort.astro.mjs');
-const _page14 = () => import('./pages/api/visualize/stack.astro.mjs');
-const _page15 = () => import('./pages/index.astro.mjs');
+const _page4 = () => import('./pages/api/visualize/binary-search.astro.mjs');
+const _page5 = () => import('./pages/api/visualize/bst-insert.astro.mjs');
+const _page6 = () => import('./pages/api/visualize/bubble-sort.astro.mjs');
+const _page7 = () => import('./pages/api/visualize/dfs.astro.mjs');
+const _page8 = () => import('./pages/api/visualize/dijkstra-shortest-path.astro.mjs');
+const _page9 = () => import('./pages/api/visualize/graph-bfs.astro.mjs');
+const _page10 = () => import('./pages/api/visualize/graph-dfs.astro.mjs');
+const _page11 = () => import('./pages/api/visualize/insertion-sort.astro.mjs');
+const _page12 = () => import('./pages/api/visualize/linked-list.astro.mjs');
+const _page13 = () => import('./pages/api/visualize/queue.astro.mjs');
+const _page14 = () => import('./pages/api/visualize/quick-sort.astro.mjs');
+const _page15 = () => import('./pages/api/visualize/selection-sort.astro.mjs');
+const _page16 = () => import('./pages/api/visualize/stack.astro.mjs');
+const _page17 = () => import('./pages/index.astro.mjs');
 const pageMap = new Map([
     ["node_modules/astro/dist/assets/endpoint/node.js", _page0],
     ["src/pages/api/compute.ts", _page1],
     ["src/pages/api/health.ts", _page2],
     ["src/pages/api/visualize/bfs.ts", _page3],
-    ["src/pages/api/visualize/bst-insert.ts", _page4],
-    ["src/pages/api/visualize/bubble-sort.ts", _page5],
-    ["src/pages/api/visualize/dfs.ts", _page6],
-    ["src/pages/api/visualize/dijkstra-shortest-path.ts", _page7],
-    ["src/pages/api/visualize/graph-bfs.ts", _page8],
-    ["src/pages/api/visualize/graph-dfs.ts", _page9],
-    ["src/pages/api/visualize/insertion-sort.ts", _page10],
-    ["src/pages/api/visualize/linked-list.ts", _page11],
-    ["src/pages/api/visualize/queue.ts", _page12],
-    ["src/pages/api/visualize/selection-sort.ts", _page13],
-    ["src/pages/api/visualize/stack.ts", _page14],
-    ["src/pages/index.astro", _page15]
+    ["src/pages/api/visualize/binary-search.ts", _page4],
+    ["src/pages/api/visualize/bst-insert.ts", _page5],
+    ["src/pages/api/visualize/bubble-sort.ts", _page6],
+    ["src/pages/api/visualize/dfs.ts", _page7],
+    ["src/pages/api/visualize/dijkstra-shortest-path.ts", _page8],
+    ["src/pages/api/visualize/graph-bfs.ts", _page9],
+    ["src/pages/api/visualize/graph-dfs.ts", _page10],
+    ["src/pages/api/visualize/insertion-sort.ts", _page11],
+    ["src/pages/api/visualize/linked-list.ts", _page12],
+    ["src/pages/api/visualize/queue.ts", _page13],
+    ["src/pages/api/visualize/quick-sort.ts", _page14],
+    ["src/pages/api/visualize/selection-sort.ts", _page15],
+    ["src/pages/api/visualize/stack.ts", _page16],
+    ["src/pages/index.astro", _page17]
 ]);
 
 const _manifest = Object.assign(manifest, {
