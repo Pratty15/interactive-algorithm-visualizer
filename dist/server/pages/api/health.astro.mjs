@@ -1,4 +1,4 @@
-import { a as app } from '../../chunks/app_bhUsc_cX.mjs';
+import { a as app } from '../../chunks/app_DK4kX8KF.mjs';
 export { renderers } from '../../renderers.mjs';
 
 const prerender = false;

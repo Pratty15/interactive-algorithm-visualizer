@@ -5,10 +5,11 @@ type SortFrame = {
   compare?: [number, number];
   swapped?: [number, number];
   sortedIndices: number[];
+  log?: string;
 };
 
 type SortingPayload = {
-  algo: 'bubble-sort' | 'selection-sort' | 'insertion-sort';
+  algo: 'bubble-sort' | 'selection-sort' | 'insertion-sort' | 'quick-sort';
   n: number;
   initial: number[];
   frames: SortFrame[];
@@ -22,6 +23,7 @@ type BFSFrame = {
   visited: number[];
   queue: number[];
   current?: number;
+  log?: string;
 };
 
 type BFSPayload = {
@@ -36,6 +38,7 @@ type GraphFrame = {
   frontier: number[];
   current?: number;
   pathPrefix?: number[];
+  log?: string;
 };
 
 type GridPathPayload = {
@@ -55,7 +58,7 @@ type DijkstraGraphPayload = {
   edges: { from: number; to: number; weight: number }[];
   start: number;
   goal: number;
-  frames: Array<{ visited: number[]; frontier: number[]; current?: number; distances: Record<number, number>; pathPrefix?: number[] }>;
+  frames: Array<{ visited: number[]; frontier: number[]; current?: number; distances: Record<number, number>; pathPrefix?: number[]; log?: string }>;
   path: number[];
   shortestDistance: number;
 };
@@ -67,6 +70,7 @@ type TreeFrame = {
   edges: TreeEdge[];
   highlightIds: number[];
   insertedId?: number;
+  log?: string;
 };
 
 type TreePayload = { algo: 'bst-insert'; inserts: number[]; frames: TreeFrame[] };
@@ -76,6 +80,7 @@ type LinkedListFrame = {
   nodes: LinkedListNode[];
   currentIndex?: number;
   highlightIndices: number[];
+  log?: string;
 };
 
 type LinkedListPayload = {
@@ -90,6 +95,7 @@ type QueueFrame = {
   front?: number;
   rear?: number;
   operation?: string;
+  log?: string;
 };
 
 type QueuePayload = {
@@ -103,6 +109,7 @@ type StackFrame = {
   elements: StackElement[];
   top?: number;
   operation?: string;
+  log?: string;
 };
 
 type StackPayload = {
@@ -111,7 +118,7 @@ type StackPayload = {
   frames: StackFrame[];
 };
 
-type Payload = SortingPayload | BFSPayload | GridPathPayload | DijkstraGraphPayload | TreePayload | LinkedListPayload | QueuePayload | StackPayload | null;
+type Payload = SortingPayload | BFSPayload | GridPathPayload | DijkstraGraphPayload | TreePayload | LinkedListPayload | QueuePayload | StackPayload | any;
 
 const STYLE_INJECTION = (
   <style dangerouslySetInnerHTML={{ __html: `
@@ -335,17 +342,26 @@ export default function MainVisualizer() {
             const isCompared = frame.compare?.includes(index);
             const isSwapped = frame.swapped?.includes(index);
             const isSorted = frame.sortedIndices.includes(index);
+            const isPivot = (frame as any).pivotIndex === index;
+            const inRange = (frame as any).range ? index >= (frame as any).range[0] && index <= (frame as any).range[1] : true;
 
             let barBg = 'url(#primaryGrad)';
             let filter = 'none';
+            let opacity = '0.95';
+
             if (isSwapped) {
               barBg = 'url(#swapGrad)';
               filter = 'drop-shadow(0 0 8px rgba(244, 63, 94, 0.6))';
             } else if (isCompared) {
               barBg = 'url(#compareGrad)';
               filter = 'drop-shadow(0 0 8px rgba(251, 191, 36, 0.6))';
+            } else if (isPivot) {
+              barBg = 'linear-gradient(to top, #a78bfa, #7c3aed)';
+              filter = 'drop-shadow(0 0 8px rgba(124, 58, 237, 0.6))';
             } else if (isSorted) {
               barBg = 'url(#sortedGrad)';
+            } else if (payload.algo === 'quick-sort' && !inRange) {
+              opacity = '0.3'; // dim elements outside active partitioning
             }
 
             return (
@@ -365,9 +381,10 @@ export default function MainVisualizer() {
                   fontFamily: 'var(--font-mono)',
                   fontWeight: 'bold',
                   borderRadius: '6px 6px 0 0',
-                  transition: 'height 0.25s cubic-bezier(0.4, 0, 0.2, 1), background-color 0.25s, filter 0.25s',
+                  transition: 'height 0.25s cubic-bezier(0.4, 0, 0.2, 1), background-color 0.25s, filter 0.25s, opacity 0.25s',
                   position: 'relative',
                   filter: filter,
+                  opacity,
                   borderTop: '2px solid rgba(255,255,255,0.2)'
                 }}
               >
@@ -394,8 +411,14 @@ export default function MainVisualizer() {
           justifyContent: 'center', 
           gap: '16px',
           fontSize: '13px',
-          color: 'var(--text-secondary)'
+          color: 'var(--text-secondary)',
+          flexWrap: 'wrap'
         }}>
+          {payload.algo === 'quick-sort' && (
+            <div className="glass-visualizer" style={{ padding: '8px 16px', borderLeft: '3px solid #8b5cf6' }}>
+              🎯 Violet: <strong>Pivot Element</strong>
+            </div>
+          )}
           {frame.compare && (
             <div className="glass-visualizer" style={{ padding: '8px 16px', borderLeft: '3px solid #fbbf24' }}>
               🔍 Comparing index <strong>{frame.compare[0]}</strong> & <strong>{frame.compare[1]}</strong>
@@ -403,11 +426,152 @@ export default function MainVisualizer() {
           )}
           {frame.swapped && (
             <div className="glass-visualizer" style={{ padding: '8px 16px', borderLeft: '3px solid #f43f5e' }}>
-              🔄 Swapping values
+              🔄 Swapped index <strong>{frame.swapped[0]}</strong> and <strong>{frame.swapped[1]}</strong>
             </div>
           )}
           <div className="glass-visualizer" style={{ padding: '8px 16px', borderLeft: '3px solid #34d399' }}>
             ✅ Sorted: <strong>{frame.sortedIndices.length}</strong> / {frame.arr.length}
+          </div>
+        </div>
+      </div>
+    );
+  };
+
+  const renderBinarySearchVisualization = (payload: any) => {
+    const frame = payload.frames[currentStep] || payload.frames[0];
+    if (!frame) return <div>No frame data</div>;
+
+    return (
+      <div style={{ padding: '24px' }}>
+        {STYLE_INJECTION}
+        <h3 style={{ textAlign: 'center', marginBottom: '24px', fontWeight: 700 }}>
+          Binary Search Simulator
+        </h3>
+
+        <div style={{
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          gap: '12px',
+          minHeight: '160px',
+          marginBottom: '28px',
+          flexWrap: 'wrap',
+          borderBottom: '1px dashed var(--border-glass)',
+          paddingBottom: '20px'
+        }}>
+          {frame.arr.map((value: number, index: number) => {
+            const isMid = frame.mid === index;
+            const inRange = index >= frame.left && index <= frame.right;
+            const isFound = frame.foundIndex === index;
+
+            let bg = 'url(#primaryGrad)';
+            let border = '1px solid var(--border-glass)';
+            let opacity = '0.95';
+            let shadow = 'var(--card-shadow)';
+            let scale = 'scale(1)';
+
+            if (isFound) {
+              bg = 'url(#sortedGrad)';
+              shadow = 'drop-shadow(0 0 10px rgba(16,185,129,0.7))';
+              scale = 'scale(1.1)';
+            } else if (isMid) {
+              bg = 'url(#compareGrad)';
+              shadow = 'drop-shadow(0 0 10px rgba(245,158,11,0.7))';
+              scale = 'scale(1.1)';
+            } else if (!inRange) {
+              opacity = '0.3';
+            }
+
+            return (
+              <div 
+                key={index} 
+                className="animate-scale-in"
+                style={{
+                  display: 'flex',
+                  flexDirection: 'column',
+                  alignItems: 'center',
+                  gap: '8px',
+                  opacity,
+                  transition: 'all 0.3s'
+                }}
+              >
+                {/* Pointer Label above node */}
+                <div style={{ 
+                  height: '24px', 
+                  fontSize: '11px', 
+                  fontWeight: 800, 
+                  color: isMid ? '#fbbf24' : 'var(--accent)',
+                  fontFamily: 'var(--font-mono)'
+                }}>
+                  {frame.left === index && frame.right === index && 'L, R'}
+                  {frame.left === index && frame.right !== index && 'L'}
+                  {frame.right === index && frame.left !== index && 'R'}
+                </div>
+
+                {/* Box */}
+                <div style={{
+                  width: '48px',
+                  height: '48px',
+                  background: bg,
+                  borderRadius: '10px',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  color: 'white',
+                  fontWeight: 700,
+                  fontFamily: 'var(--font-mono)',
+                  fontSize: '15px',
+                  border,
+                  boxShadow: shadow,
+                  position: 'relative',
+                  transform: scale,
+                  transition: 'all 0.3s'
+                }}>
+                  {value}
+                  {isMid && (
+                    <div style={{
+                      position: 'absolute',
+                      bottom: '-18px',
+                      fontSize: '9px',
+                      fontWeight: 800,
+                      color: '#fbbf24',
+                      background: 'rgba(245,158,11,0.1)',
+                      padding: '2px 4px',
+                      borderRadius: '4px',
+                      border: '1px solid #fbbf24'
+                    }}>
+                      MID
+                    </div>
+                  )}
+                </div>
+
+                {/* Index label below */}
+                <span style={{ fontSize: '11px', color: 'var(--text-muted)', fontFamily: 'var(--font-mono)', marginTop: '4px' }}>
+                  [{index}]
+                </span>
+              </div>
+            );
+          })}
+        </div>
+
+        {/* Legend */}
+        <div style={{ textAlign: 'center', fontSize: '13px', color: 'var(--text-secondary)' }}>
+          <div style={{ display: 'flex', justifyContent: 'center', gap: '20px', flexWrap: 'wrap' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+              <div style={{ width: '12px', height: '12px', background: 'linear-gradient(135deg, #818cf8, #6366f1)', borderRadius: '4px' }}></div>
+              <span>L, R (Bounds)</span>
+            </div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+              <div style={{ width: '12px', height: '12px', background: 'linear-gradient(135deg, #fbbf24, #d97706)', borderRadius: '4px' }}></div>
+              <span>Calculated Mid</span>
+            </div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+              <div style={{ width: '12px', height: '12px', background: 'linear-gradient(135deg, #34d399, #059669)', borderRadius: '4px' }}></div>
+              <span>Found Match</span>
+            </div>
+          </div>
+          <div style={{ marginTop: '12px', fontSize: '12px', color: 'var(--text-muted)', fontFamily: 'var(--font-mono)' }}>
+            Search Target: <strong>{payload.target}</strong>
           </div>
         </div>
       </div>
@@ -1420,21 +1584,59 @@ export default function MainVisualizer() {
     );
   };
 
-  if (payload.algo === 'bubble-sort' || payload.algo === 'selection-sort' || payload.algo === 'insertion-sort') {
-    return renderSortingVisualization(payload as SortingPayload);
-  } else if (payload.algo === 'bfs' || payload.algo === 'dfs') {
-    return renderBFSDFSVisualization(payload as BFSPayload);
-  } else if (payload.algo === 'bfs-path' || payload.algo === 'dijkstra-shortest-path') {
-    return renderPathfindingVisualization(payload as GridPathPayload | DijkstraGraphPayload);
-  } else if (payload.algo === 'bst-insert') {
-    return renderTreeVisualization(payload as TreePayload);
-  } else if (payload.algo === 'linked-list') {
-    return renderLinkedListVisualization(payload as LinkedListPayload);
-  } else if (payload.algo === 'queue') {
-    return renderQueueVisualization(payload as QueuePayload);
-  } else if (payload.algo === 'stack') {
-    return renderStackVisualization(payload as StackPayload);
-  }
+  const renderTerminalLog = (log: string) => {
+    return (
+      <div className="glass-visualizer" style={{
+        margin: '0px 24px 24px 24px',
+        padding: '12px 18px',
+        background: 'rgba(7, 10, 18, 0.8)',
+        borderLeft: '4px solid var(--accent)',
+        fontFamily: 'var(--font-mono)',
+        fontSize: '13px',
+        lineHeight: '1.5',
+        color: '#e2e8f0',
+        display: 'flex',
+        alignItems: 'center',
+        gap: '12px',
+        boxShadow: 'inset 0 2px 6px rgba(0,0,0,0.3)',
+        transition: 'all 0.3s'
+      }}>
+        <span style={{ color: 'var(--accent)', fontWeight: 800 }}>&gt;_</span>
+        <span style={{ flex: 1, color: 'var(--text-primary)' }}>{log || 'Initializing simulation...'}</span>
+      </div>
+    );
+  };
 
-  return <div>Unsupported algorithm: {payload.algo}</div>;
+  const renderVisualizationContent = () => {
+    if (payload.algo === 'bubble-sort' || payload.algo === 'selection-sort' || payload.algo === 'insertion-sort' || payload.algo === 'quick-sort') {
+      return renderSortingVisualization(payload as any);
+    } else if (payload.algo === 'binary-search') {
+      return renderBinarySearchVisualization(payload);
+    } else if (payload.algo === 'bfs' || payload.algo === 'dfs') {
+      return renderBFSDFSVisualization(payload as BFSPayload);
+    } else if (payload.algo === 'bfs-path' || payload.algo === 'dijkstra-shortest-path') {
+      return renderPathfindingVisualization(payload as GridPathPayload | DijkstraGraphPayload);
+    } else if (payload.algo === 'bst-insert') {
+      return renderTreeVisualization(payload as TreePayload);
+    } else if (payload.algo === 'linked-list') {
+      return renderLinkedListVisualization(payload as LinkedListPayload);
+    } else if (payload.algo === 'queue') {
+      return renderQueueVisualization(payload as QueuePayload);
+    } else if (payload.algo === 'stack') {
+      return renderStackVisualization(payload as StackPayload);
+    }
+    return <div>Unsupported algorithm: {payload.algo}</div>;
+  };
+
+  const currentFrame = payload.frames[currentStep] || payload.frames[0];
+  const currentLog = currentFrame?.log || '';
+
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', height: '100%', justifyContent: 'space-between' }}>
+      <div style={{ flex: 1 }}>
+        {renderVisualizationContent()}
+      </div>
+      {renderTerminalLog(currentLog)}
+    </div>
+  );
 }

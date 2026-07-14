@@ -487,6 +487,8 @@ import MainVisualizer from '../components/MainVisualizer3D';
               <option value="bubble-sort">Bubble Sort</option>
               <option value="selection-sort">Selection Sort</option>
               <option value="insertion-sort">Insertion Sort</option>
+              <option value="quick-sort">Quick Sort</option>
+              <option value="binary-search">Binary Search</option>
               <option value="bfs">Graph BFS</option>
               <option value="dfs">Graph DFS</option>
               <option value="dijkstra-shortest-path">Dijkstra Shortest Path</option>
@@ -502,6 +504,14 @@ import MainVisualizer from '../components/MainVisualizer3D';
             <div id="controls-sorting" class="field">
               <label for="n">Array Size</label>
               <input id="n" name="n" type="number" min="5" max="25" value="20" />
+            </div>
+            <div id="controls-custom-input" class="field" style="display:none;">
+              <label for="customInput">Custom Array (comma separated)</label>
+              <input id="customInput" name="customInput" type="text" placeholder="e.g. 15, 8, 24, 5, 30" />
+            </div>
+            <div id="controls-search-target" class="field" style="display:none;">
+              <label for="target">Search Target Value</label>
+              <input id="target" name="target" type="number" min="1" max="100" value="15" />
             </div>
             <div id="controls-graph-count" class="field" style="display:none;">
               <label for="count">Vertices</label>
@@ -589,6 +599,8 @@ import MainVisualizer from '../components/MainVisualizer3D';
           'bubble-sort': '/api/visualize/bubble-sort',
           'selection-sort': '/api/visualize/selection-sort',
           'insertion-sort': '/api/visualize/insertion-sort',
+          'quick-sort': '/api/visualize/quick-sort',
+          'binary-search': '/api/visualize/binary-search',
           'bfs': '/api/visualize/bfs',
           'dfs': '/api/visualize/dfs',
           'dijkstra-shortest-path': '/api/visualize/dijkstra-shortest-path',
@@ -601,6 +613,8 @@ import MainVisualizer from '../components/MainVisualizer3D';
           'bubble-sort': 'Bubble Sort is a simple comparison-based sorting algorithm. It repeatedly steps through the list, compares adjacent elements and swaps them if they are in the wrong order.',
           'selection-sort': 'Selection Sort divides the input list into two parts: a sorted sublist at the left and an unsorted sublist at the right. It repeatedly finds the smallest element in the unsorted list and swaps it with the leftmost unsorted element.',
           'insertion-sort': 'Insertion Sort builds a sorted array one element at a time. It iterates through the input elements and inserts each new element into its proper position within the already sorted prefix.',
+          'quick-sort': 'Quick Sort is an efficient, divide-and-conquer sorting algorithm. It selects a pivot element and partitions the array such that smaller elements are on the left and larger elements are on the right of the pivot.',
+          'binary-search': 'Binary Search is an efficient algorithm for finding an item from a sorted list of items. It works by repeatedly dividing in half the portion of the list that could contain the item, until you narrow down the possible locations to just one.',
           'bfs': 'Breadth-First Search (BFS) is an algorithm for traversing or searching graph data structures. It starts at a source node and explores all of its neighbor nodes at the present depth level before moving to the next level.',
           'dfs': 'Depth-First Search (DFS) is a graph traversal algorithm that starts at a source node and explores as far as possible along each branch before backtracking.',
           'dijkstra-shortest-path': 'Dijkstra\'s algorithm finds the shortest path between nodes in a weighted graph. It maintains a set of visited nodes and relaxes distances greedily.',
@@ -613,6 +627,8 @@ import MainVisualizer from '../components/MainVisualizer3D';
           'bubble-sort': 'TC: O(n²) • SC: O(1)',
           'selection-sort': 'TC: O(n²) • SC: O(1)',
           'insertion-sort': 'TC: O(n²) • SC: O(1) • Best: O(n)',
+          'quick-sort': 'TC: O(n log n) • SC: O(log n) • Worst: O(n²)',
+          'binary-search': 'TC: O(log n) • SC: O(1)',
           'bfs': 'TC: O(V + E) • SC: O(V)',
           'dfs': 'TC: O(V + E) • SC: O(V)',
           'dijkstra-shortest-path': 'TC: O((V + E) log V) • SC: O(V)',
@@ -625,6 +641,8 @@ import MainVisualizer from '../components/MainVisualizer3D';
           'bubble-sort': ['Adjacent comparison and swap', 'Stable sorting approach', 'Simple learning algorithm', 'Works in-place', 'Slow for large datasets'],
           'selection-sort': ['Select minimum each pass', 'In-place operation', 'Low swap count', 'Usually unstable', 'Quadratic runtime'],
           'insertion-sort': ['Builds sorted prefix', 'Great for nearly sorted arrays', 'Stable and in-place', 'Low overhead for small input', 'Worst-case quadratic time'],
+          'quick-sort': ['Divide and conquer method', 'Pivot selection & partition', 'Highly optimized in practice', 'Unstable sorting', 'Recursive call stack SC: O(log n)'],
+          'binary-search': ['Requires sorted input sequence', 'Divide search space in half each step', 'Uses Left, Right, & Mid index logic', 'TC: O(log n) logarithmic scale', 'Constant auxiliary space O(1)'],
           'bfs': ['Queue-driven traversal', 'Level by level visiting', 'Shortest path in unweighted graph', 'Useful for connectivity', 'Complexity O(V+E)'],
           'dfs': ['Stack/recursion driven', 'Depth-first exploration', 'Useful for cycle detection', 'Used in topological analysis', 'Complexity O(V+E)'],
           'dijkstra-shortest-path': ['Shortest path for non-negative weights', 'Greedy distance relaxation', 'Tracks current best distances', 'Common in routing systems', 'Priority-queue optimization possible'],
@@ -640,6 +658,8 @@ import MainVisualizer from '../components/MainVisualizer3D';
         var complexity = document.getElementById('complexity');
         var algoPoints = document.getElementById('algoPoints');
         var controlsSorting = document.getElementById('controls-sorting');
+        var controlsCustomInput = document.getElementById('controls-custom-input');
+        var controlsSearchTarget = document.getElementById('controls-search-target');
         var controlsGraphCount = document.getElementById('controls-graph-count');
         var controlsDijkstra = document.getElementById('controls-dijkstra');
         var controlsTree = document.getElementById('controls-tree');
@@ -662,7 +682,9 @@ import MainVisualizer from '../components/MainVisualizer3D';
             var list = points[algo] || [];
             algoPoints.innerHTML = list.map(function (item) { return '<li>' + item + '</li>'; }).join('');
           }
-          setVisibility(controlsSorting, algo.indexOf('sort') >= 0);
+          setVisibility(controlsSorting, algo.indexOf('sort') >= 0 || algo === 'binary-search');
+          setVisibility(controlsCustomInput, algo.indexOf('sort') >= 0 || algo === 'binary-search');
+          setVisibility(controlsSearchTarget, algo === 'binary-search');
           setVisibility(controlsGraphCount, algo === 'bfs' || algo === 'dfs' || algo === 'dijkstra-shortest-path');
           setVisibility(controlsDijkstra, false);
           setVisibility(controlsTree, algo === 'bst-insert');
