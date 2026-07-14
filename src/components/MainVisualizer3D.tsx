@@ -48,6 +48,7 @@ type GridPathPayload = {
   frames: GraphFrame[];
   path: number[];
 };
+
 type DijkstraGraphPayload = {
   algo: 'dijkstra-shortest-path';
   nodes: { id: number; x: number; y: number }[];
@@ -112,13 +113,71 @@ type StackPayload = {
 
 type Payload = SortingPayload | BFSPayload | GridPathPayload | DijkstraGraphPayload | TreePayload | LinkedListPayload | QueuePayload | StackPayload | null;
 
+const STYLE_INJECTION = (
+  <style dangerouslySetInnerHTML={{ __html: `
+    @keyframes pulseGlow {
+      0% { box-shadow: 0 0 0 0 rgba(99, 102, 241, 0.4); }
+      70% { box-shadow: 0 0 0 10px rgba(99, 102, 241, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(99, 102, 241, 0); }
+    }
+    @keyframes pulseNodeGlow {
+      0% { filter: drop-shadow(0 0 2px rgba(99, 102, 241, 0.4)); }
+      50% { filter: drop-shadow(0 0 10px rgba(99, 102, 241, 0.8)); }
+      100% { filter: drop-shadow(0 0 2px rgba(99, 102, 241, 0.4)); }
+    }
+    @keyframes scaleIn {
+      0% { transform: scale(0.4); opacity: 0; }
+      75% { transform: scale(1.08); }
+      100% { transform: scale(1); opacity: 1; }
+    }
+    @keyframes slideDown {
+      0% { transform: translateY(-30px); opacity: 0; }
+      100% { transform: translateY(0); opacity: 1; }
+    }
+    @keyframes slideLeft {
+      0% { transform: translateX(30px); opacity: 0; }
+      100% { transform: translateX(0); opacity: 1; }
+    }
+    @keyframes flowDashes {
+      to {
+        stroke-dashoffset: -20;
+      }
+    }
+    .animate-scale-in {
+      animation: scaleIn 0.3s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+    }
+    .animate-slide-down {
+      animation: slideDown 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+    .animate-slide-left {
+      animation: slideLeft 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+    .pulse-glow {
+      animation: pulseGlow 1.8s infinite;
+    }
+    .pulse-node {
+      animation: pulseNodeGlow 2s infinite;
+    }
+    .flow-edge {
+      stroke-dasharray: 6;
+      animation: flowDashes 1.2s linear infinite;
+    }
+    .glass-visualizer {
+      background: var(--bg-glass);
+      border: 1px solid var(--border-glass);
+      box-shadow: var(--card-shadow);
+      border-radius: 12px;
+      backdrop-filter: var(--glass-blur);
+    }
+  `}} />
+);
+
 export default function MainVisualizer() {
   const [payload, setPayload] = useState<Payload>(null);
   const [currentStep, setCurrentStep] = useState(0);
 
   useEffect(() => {
     console.log('🎬 MainVisualizer mounted, setting up event listener');
-    // If HTMX rendered frames before React listener attached (race), pick them up.
     const initial = (window as any).__framesPayload;
     if (initial && initial.algo) {
       console.log('📦 Found __framesPayload on window:', initial.algo);
@@ -139,7 +198,7 @@ export default function MainVisualizer() {
       }
       console.log('✅ Setting payload in MainVisualizer:', detail.algo);
       setPayload(detail);
-      setCurrentStep(0); // Reset to first step
+      setCurrentStep(0);
     };
 
     window.addEventListener('framesUpdated', onFramesUpdated as any);
@@ -155,7 +214,6 @@ export default function MainVisualizer() {
     };
     window.addEventListener('algoChanged', onAlgoChanged as any);
 
-    // Listen for step changes from video controls
     const onStepChange = (e: Event) => {
       const ce = e as CustomEvent<{ step: number; frame?: any }>;
       const stepValue = typeof ce.detail === 'object' && ce.detail !== null && typeof ce.detail.step === 'number'
@@ -181,68 +239,148 @@ export default function MainVisualizer() {
         alignItems: 'center',
         justifyContent: 'center',
         height: '100%',
+        minHeight: '480px',
         padding: '40px',
         textAlign: 'center',
-        color: '#666',
-        background: 'linear-gradient(135deg, #f8f9fa 0%, #f0f2f5 100%)',
+        color: 'var(--text-secondary)'
       }}>
-        <div style={{ fontSize: '48px', marginBottom: '20px' }}>🎬</div>
-        <h2 style={{ margin: '0 0 10px 0', color: '#333' }}>Algorithm Visualizer</h2>
-        <p style={{ margin: '0', fontSize: '16px' }}>
-          Select an algorithm and click "Generate & Visualize" to see it in action
+        {STYLE_INJECTION}
+        <div style={{ 
+          fontSize: '64px', 
+          marginBottom: '24px',
+          animation: 'pulseNodeGlow 2.5s infinite'
+        }}>🔮</div>
+        <h2 style={{ 
+          margin: '0 0 12px 0', 
+          fontSize: '24px',
+          fontWeight: 800,
+          background: 'var(--accent-gradient)',
+          WebkitBackgroundClip: 'text',
+          WebkitTextFillColor: 'transparent'
+        }}>Algorithm Simulator</h2>
+        <p style={{ margin: '0', fontSize: '15px', maxWidth: '380px', lineHeight: '1.5', color: 'var(--text-muted)' }}>
+          Choose a simulation algorithm, adjust parameters, and click "Generate & Visualize" to begin simulation.
         </p>
       </div>
     );
   }
 
+  const renderSVGDefs = () => (
+    <defs>
+      <linearGradient id="primaryGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+        <stop offset="0%" stopColor="#818cf8" />
+        <stop offset="100%" stopColor="#4f46e5" />
+      </linearGradient>
+      <linearGradient id="compareGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+        <stop offset="0%" stopColor="#fbbf24" />
+        <stop offset="100%" stopColor="#d97706" />
+      </linearGradient>
+      <linearGradient id="swapGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+        <stop offset="0%" stopColor="#f43f5e" />
+        <stop offset="100%" stopColor="#e11d48" />
+      </linearGradient>
+      <linearGradient id="sortedGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+        <stop offset="0%" stopColor="#34d399" />
+        <stop offset="100%" stopColor="#059669" />
+      </linearGradient>
+      
+      <linearGradient id="startGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+        <stop offset="0%" stopColor="#f87171" />
+        <stop offset="100%" stopColor="#dc2626" />
+      </linearGradient>
+      <linearGradient id="goalGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+        <stop offset="0%" stopColor="#c084fc" />
+        <stop offset="100%" stopColor="#7c3aed" />
+      </linearGradient>
+      
+      <filter id="shadow" x="-20%" y="-20%" width="140%" height="140%">
+        <feDropShadow dx="0" dy="4" stdDeviation="4" floodOpacity="0.25" floodColor="#000" />
+      </filter>
+      <filter id="glowAccent" x="-30%" y="-30%" width="160%" height="160%">
+        <feGaussianBlur stdDeviation="5" result="blur" />
+        <feComposite in="SourceGraphic" in2="blur" operator="over" />
+      </filter>
+    </defs>
+  );
+
   const renderSortingVisualization = (payload: SortingPayload) => {
     const frame = payload.frames[currentStep] || payload.frames[0];
     if (!frame) return <div>No frame data</div>;
 
+    const maxVal = Math.max(...frame.arr, 1);
+
     return (
-      <div style={{ padding: '20px' }}>
-        <h3 style={{ textAlign: 'center', marginBottom: '20px' }}>
-          {payload.algo.replace('-', ' ').toUpperCase()} - Step {currentStep + 1} of {payload.frames.length}
+      <div style={{ padding: '24px' }}>
+        {STYLE_INJECTION}
+        <h3 style={{ 
+          textAlign: 'center', 
+          marginBottom: '28px',
+          fontWeight: 700,
+          color: 'var(--text-primary)'
+        }}>
+          Sorting Progress: <span style={{ fontFamily: 'var(--font-mono)', fontSize: '15px', color: 'var(--accent)' }}>Step {currentStep + 1} / {payload.frames.length}</span>
         </h3>
 
         <div style={{
           display: 'flex',
           alignItems: 'end',
           justifyContent: 'center',
-          gap: '2px',
-          height: '300px',
-          marginBottom: '20px'
+          gap: '6px',
+          height: '320px',
+          marginBottom: '32px',
+          paddingBottom: '20px',
+          borderBottom: '1px dashed var(--border-glass)'
         }}>
           {frame.arr.map((value, index) => {
             const isCompared = frame.compare?.includes(index);
             const isSwapped = frame.swapped?.includes(index);
             const isSorted = frame.sortedIndices.includes(index);
 
+            let barBg = 'url(#primaryGrad)';
+            let filter = 'none';
+            if (isSwapped) {
+              barBg = 'url(#swapGrad)';
+              filter = 'drop-shadow(0 0 8px rgba(244, 63, 94, 0.6))';
+            } else if (isCompared) {
+              barBg = 'url(#compareGrad)';
+              filter = 'drop-shadow(0 0 8px rgba(251, 191, 36, 0.6))';
+            } else if (isSorted) {
+              barBg = 'url(#sortedGrad)';
+            }
+
             return (
               <div
                 key={index}
                 style={{
-                  width: '30px',
-                  backgroundColor: isSwapped ? '#ef4444' :
-                                   isCompared ? '#f59e0b' :
-                                   isSorted ? '#10b981' : '#3b82f6',
-                  height: `${(value / Math.max(...frame.arr)) * 250}px`,
+                  flex: 1,
+                  maxWidth: '36px',
+                  minWidth: '10px',
+                  background: barBg,
+                  height: `${(value / maxVal) * 260}px`,
                   display: 'flex',
                   alignItems: 'end',
                   justifyContent: 'center',
                   color: 'white',
-                  fontSize: '12px',
+                  fontSize: '11px',
+                  fontFamily: 'var(--font-mono)',
                   fontWeight: 'bold',
-                  borderRadius: '2px 2px 0 0',
-                  transition: 'all 0.3s ease',
-                  position: 'relative'
+                  borderRadius: '6px 6px 0 0',
+                  transition: 'height 0.25s cubic-bezier(0.4, 0, 0.2, 1), background-color 0.25s, filter 0.25s',
+                  position: 'relative',
+                  filter: filter,
+                  borderTop: '2px solid rgba(255,255,255,0.2)'
                 }}
               >
+                <svg width="0" height="0" style={{ position: 'absolute' }}>
+                  {renderSVGDefs()}
+                </svg>
                 <span style={{
                   position: 'absolute',
-                  bottom: '-25px',
+                  bottom: '-24px',
                   fontSize: '11px',
-                  color: '#666'
+                  fontFamily: 'var(--font-mono)',
+                  fontWeight: 600,
+                  color: isSwapped || isCompared ? 'var(--text-primary)' : 'var(--text-muted)'
                 }}>
                   {value}
                 </span>
@@ -251,24 +389,38 @@ export default function MainVisualizer() {
           })}
         </div>
 
-        <div style={{ textAlign: 'center', color: '#666', fontSize: '14px' }}>
+        <div style={{ 
+          display: 'flex', 
+          justifyContent: 'center', 
+          gap: '16px',
+          fontSize: '13px',
+          color: 'var(--text-secondary)'
+        }}>
           {frame.compare && (
-            <div>🔍 Comparing elements at positions {frame.compare[0]} and {frame.compare[1]}</div>
+            <div className="glass-visualizer" style={{ padding: '8px 16px', borderLeft: '3px solid #fbbf24' }}>
+              🔍 Comparing index <strong>{frame.compare[0]}</strong> & <strong>{frame.compare[1]}</strong>
+            </div>
           )}
           {frame.swapped && (
-            <div>🔄 Swapped elements at positions {frame.swapped[0]} and {frame.swapped[1]}</div>
+            <div className="glass-visualizer" style={{ padding: '8px 16px', borderLeft: '3px solid #f43f5e' }}>
+              🔄 Swapping values
+            </div>
           )}
-          <div>✅ Sorted elements: {frame.sortedIndices.length} of {frame.arr.length}</div>
+          <div className="glass-visualizer" style={{ padding: '8px 16px', borderLeft: '3px solid #34d399' }}>
+            ✅ Sorted: <strong>{frame.sortedIndices.length}</strong> / {frame.arr.length}
+          </div>
         </div>
       </div>
     );
   };
 
   const renderPathfindingVisualization = (payload: GridPathPayload | DijkstraGraphPayload) => {
+    {STYLE_INJECTION}
     if (payload.algo === 'dijkstra-shortest-path') {
       const frame = payload.frames[currentStep] || payload.frames[0];
       if (!frame) return <div>No frame data</div>;
       const nodeById = new Map(payload.nodes.map((n) => [n.id, n]));
+      
       const onPath = (a: number, b: number) => {
         const p = frame.pathPrefix || [];
         for (let i = 1; i < p.length; i++) {
@@ -276,54 +428,165 @@ export default function MainVisualizer() {
         }
         return false;
       };
+
       return (
-        <div style={{ padding: '20px' }}>
-          <h3 style={{ textAlign: 'center', marginBottom: '20px' }}>
-            Dijkstra Shortest Path - Step {currentStep + 1} of {payload.frames.length}
+        <div style={{ padding: '24px' }}>
+          <h3 style={{ textAlign: 'center', marginBottom: '24px', fontWeight: 700 }}>
+            Dijkstra Shortest Path Simulator
           </h3>
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 280px', gap: '20px' }}>
-            <div style={{ backgroundColor: '#f9fafb', border: '1px solid #e5e7eb', borderRadius: '8px', padding: '14px' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 280px', gap: '24px', alignItems: 'start' }}>
+            <div className="glass-visualizer" style={{ padding: '16px', overflow: 'hidden' }}>
               <svg width="100%" height="340" viewBox="0 0 300 300">
+                {renderSVGDefs()}
+                
+                {/* Connections (Edges) */}
                 {payload.edges.map((e, idx) => {
                   const a = nodeById.get(e.from);
                   const b = nodeById.get(e.to);
                   if (!a || !b) return null;
                   const active = onPath(e.from, e.to);
+                  
                   return (
                     <g key={idx}>
-                      <line x1={a.x} y1={a.y} x2={b.x} y2={b.y} stroke={active ? '#10b981' : '#94a3b8'} strokeWidth={active ? '4' : '2'} />
-                      <text x={(a.x + b.x) / 2} y={(a.y + b.y) / 2 - 6} fontSize="10" textAnchor="middle" fill="#334155">{e.weight}</text>
+                      <line 
+                        x1={a.x} 
+                        y1={a.y} 
+                        x2={b.x} 
+                        y2={b.y} 
+                        stroke={active ? '#10b981' : 'var(--border-input)'} 
+                        strokeWidth={active ? '4' : '2'}
+                        className={active ? 'flow-edge' : ''}
+                        style={{ transition: 'stroke 0.3s' }}
+                      />
+                      {active && (
+                        <line 
+                          x1={a.x} 
+                          y1={a.y} 
+                          x2={b.x} 
+                          y2={b.y} 
+                          stroke="#10b981" 
+                          strokeWidth="8"
+                          opacity="0.15"
+                          filter="url(#glowAccent)"
+                        />
+                      )}
+                      <rect 
+                        x={(a.x + b.x) / 2 - 12} 
+                        y={(a.y + b.y) / 2 - 9} 
+                        width="24" 
+                        height="16" 
+                        rx="4" 
+                        fill="var(--bg-glass-solid)" 
+                        stroke="var(--border-glass)" 
+                        strokeWidth="1"
+                      />
+                      <text 
+                        x={(a.x + b.x) / 2} 
+                        y={(a.y + b.y) / 2 + 3} 
+                        fontSize="9" 
+                        fontFamily="var(--font-mono)"
+                        fontWeight="bold"
+                        textAnchor="middle" 
+                        fill="var(--text-secondary)"
+                      >
+                        {e.weight}
+                      </text>
                     </g>
                   );
                 })}
+
+                {/* Nodes */}
                 {payload.nodes.map((n) => {
                   const isCur = frame.current === n.id;
                   const isVis = frame.visited.includes(n.id);
                   const isStart = n.id === payload.start;
                   const isGoal = n.id === payload.goal;
                   const isPath = (frame.pathPrefix || []).includes(n.id);
-                  const fill = isCur ? '#f59e0b' : isPath ? '#10b981' : isVis ? '#3b82f6' : isGoal ? '#7c3aed' : isStart ? '#ef4444' : '#cbd5e1';
+                  
+                  let fill = 'url(#primaryGrad)';
+                  let filter = 'url(#shadow)';
+                  
+                  if (isCur) {
+                    fill = 'url(#compareGrad)';
+                    filter = 'drop-shadow(0 0 8px rgba(245, 158, 11, 0.7))';
+                  } else if (isPath) {
+                    fill = 'url(#sortedGrad)';
+                    filter = 'drop-shadow(0 0 8px rgba(16, 185, 129, 0.7))';
+                  } else if (isStart) {
+                    fill = 'url(#startGrad)';
+                    filter = 'drop-shadow(0 0 8px rgba(239, 68, 68, 0.7))';
+                  } else if (isGoal) {
+                    fill = 'url(#goalGrad)';
+                    filter = 'drop-shadow(0 0 8px rgba(139, 92, 246, 0.7))';
+                  } else if (isVis) {
+                    fill = 'url(#primaryGrad)';
+                  } else {
+                    fill = 'var(--border-input)';
+                  }
+
                   return (
-                    <g key={n.id}>
-                      <circle cx={n.x} cy={n.y} r="18" fill={fill} stroke="#fff" strokeWidth="2" />
-                      <text x={n.x} y={n.y} dy="0.35em" textAnchor="middle" fill="#fff" fontSize="12" fontWeight="700">{n.id}</text>
+                    <g key={n.id} className="animate-scale-in">
+                      <circle 
+                        cx={n.x} 
+                        cy={n.y} 
+                        r="18" 
+                        fill={fill} 
+                        stroke="var(--bg-glass-solid)" 
+                        strokeWidth="2"
+                        filter={filter}
+                        style={{ transition: 'all 0.3s' }}
+                      />
+                      {isCur && (
+                        <circle 
+                          cx={n.x} 
+                          cy={n.y} 
+                          r="23" 
+                          fill="none" 
+                          stroke="#fbbf24" 
+                          strokeWidth="1.5"
+                          opacity="0.6"
+                          className="pulse-node"
+                        />
+                      )}
+                      <text 
+                        x={n.x} 
+                        y={n.y} 
+                        dy="0.32em" 
+                        textAnchor="middle" 
+                        fill="#fff" 
+                        fontSize="11" 
+                        fontWeight="700"
+                        fontFamily="var(--font-mono)"
+                      >
+                        {n.id}
+                      </text>
                     </g>
                   );
                 })}
               </svg>
             </div>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
-              <div style={{ border: '1px solid #10b981', borderRadius: '8px', padding: '10px' }}>
-                <div style={{ fontWeight: 700, color: '#166534' }}>Visited</div>
-                <div style={{ fontSize: '12px', marginTop: '6px' }}>{frame.visited.join(', ') || '—'}</div>
+            
+            {/* Dijkstra State metrics */}
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+              <div className="glass-visualizer" style={{ padding: '16px', borderLeft: '4px solid #10b981' }}>
+                <div style={{ fontSize: '11px', fontWeight: 800, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '1px' }}>Visited Nodes</div>
+                <div style={{ fontSize: '13px', fontWeight: 600, marginTop: '6px', fontFamily: 'var(--font-mono)' }}>
+                  {frame.visited.length > 0 ? frame.visited.join(', ') : '—'}
+                </div>
               </div>
-              <div style={{ border: '1px solid #3b82f6', borderRadius: '8px', padding: '10px' }}>
-                <div style={{ fontWeight: 700, color: '#1e3a8a' }}>Distance to Goal</div>
-                <div style={{ fontSize: '20px', fontWeight: 800, marginTop: '4px' }}>{Number.isFinite(payload.shortestDistance) ? payload.shortestDistance : 'INF'}</div>
+              
+              <div className="glass-visualizer" style={{ padding: '16px', borderLeft: '4px solid #4f46e5' }}>
+                <div style={{ fontSize: '11px', fontWeight: 800, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '1px' }}>Shortest Path Distance</div>
+                <div style={{ fontSize: '24px', fontWeight: 800, marginTop: '4px', color: 'var(--text-primary)', fontFamily: 'var(--font-mono)' }}>
+                  {Number.isFinite(payload.shortestDistance) ? `${payload.shortestDistance} units` : 'Calculating...'}
+                </div>
               </div>
-              <div style={{ border: '1px solid #f59e0b', borderRadius: '8px', padding: '10px' }}>
-                <div style={{ fontWeight: 700, color: '#92400e' }}>Path</div>
-                <div style={{ fontSize: '12px', marginTop: '6px' }}>{(frame.pathPrefix || []).join(' -> ') || '—'}</div>
+              
+              <div className="glass-visualizer" style={{ padding: '16px', borderLeft: '4px solid #fbbf24' }}>
+                <div style={{ fontSize: '11px', fontWeight: 800, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '1px' }}>Current Path Track</div>
+                <div style={{ fontSize: '12px', fontWeight: 600, marginTop: '6px', fontFamily: 'var(--font-mono)', color: 'var(--accent)' }}>
+                  {(frame.pathPrefix || []).length > 0 ? (frame.pathPrefix || []).join(' → ') : 'Searching...'}
+                </div>
               </div>
             </div>
           </div>
@@ -331,129 +594,147 @@ export default function MainVisualizer() {
       );
     }
 
+    // Grid pathfinding rendering (BFS path)
     const frame = payload.frames[currentStep] || payload.frames[0];
     if (!frame) return <div>No frame data</div>;
 
-    // Create array of all cells with their information
     const cells = [];
     for (let i = 0; i < payload.w * payload.h; i++) {
       const isObstacle = payload.obstacles.includes(i);
       const isVisited = frame.visited.includes(i);
       const isFrontier = frame.frontier.includes(i);
-      const isPath = payload.path.includes(i);
+      const isPath = frame.pathPrefix ? frame.pathPrefix.includes(i) : false;
       const isStart = i === payload.start;
       const isGoal = i === payload.goal;
 
-      let status = '';
-      let bgColor = '#f0f0f0';
-      let label = '';
+      let cellType = '';
+      let cellBg = 'var(--bg-input)';
+      let cellLabel = '';
+      let border = '1px solid var(--border-glass)';
+      let shadow = 'none';
 
       if (isObstacle) {
-        status = 'obstacle';
-        bgColor = '#374151';
-        label = '🚫';
-      } else if (isPath) {
-        status = 'path';
-        bgColor = '#10b981';
-        label = '✓';
-      } else if (isFrontier) {
-        status = 'frontier';
-        bgColor = '#f59e0b';
-        label = '◆';
-      } else if (isVisited) {
-        status = 'visited';
-        bgColor = '#3b82f6';
-        label = '●';
+        cellType = 'obstacle';
+        cellBg = 'repeating-linear-gradient(45deg, #1e293b, #1e293b 8px, #0f172a 8px, #0f172a 16px)';
+        border = '1px solid #0f172a';
       } else if (isStart) {
-        status = 'start';
-        bgColor = '#ef4444';
-        label = 'S';
+        cellType = 'start';
+        cellBg = 'linear-gradient(135deg, #ef4444, #b91c1c)';
+        cellLabel = 'S';
+        shadow = '0 0 10px rgba(239,68,68,0.5)';
       } else if (isGoal) {
-        status = 'goal';
-        bgColor = '#8b5cf6';
-        label = 'G';
-      } else {
-        label = '○';
+        cellType = 'goal';
+        cellBg = 'linear-gradient(135deg, #c084fc, #7c3aed)';
+        cellLabel = 'G';
+        shadow = '0 0 10px rgba(124,58,237,0.5)';
+      } else if (isPath) {
+        cellType = 'path animate-scale-in';
+        cellBg = 'linear-gradient(135deg, #34d399, #059669)';
+        cellLabel = '✓';
+        shadow = '0 0 8px rgba(16,185,129,0.4)';
+      } else if (isFrontier) {
+        cellType = 'frontier animate-scale-in';
+        cellBg = 'linear-gradient(135deg, #fbbf24, #d97706)';
+        cellLabel = '◆';
+        shadow = '0 0 6px rgba(245,158,11,0.3)';
+      } else if (isVisited) {
+        cellType = 'visited animate-scale-in';
+        cellBg = 'linear-gradient(135deg, #60a5fa, #2563eb)';
+        cellLabel = '●';
       }
 
-      cells.push({ index: i, status, bgColor, label });
+      cells.push({ index: i, cellType, cellBg, cellLabel, border, shadow });
     }
 
     return (
-      <div style={{ padding: '20px' }}>
-        <h3 style={{ textAlign: 'center', marginBottom: '20px' }}>
-          {payload.algo === 'bfs-path' && 'BFS Pathfinding'}
-          {payload.algo === 'dijkstra-shortest-path' && "Dijkstra's Shortest Path"}
-          - Step {currentStep + 1} of {payload.frames.length}
+      <div style={{ padding: '24px' }}>
+        <h3 style={{ textAlign: 'center', marginBottom: '24px', fontWeight: 700 }}>
+          BFS Grid Pathfinding Simulator
         </h3>
 
         <div style={{
-          display: 'flex',
-          flexWrap: 'wrap',
-          justifyContent: 'center',
-          gap: '8px',
-          marginBottom: '30px',
-          maxWidth: '800px',
-          margin: '0 auto 30px'
+          display: 'grid',
+          gridTemplateColumns: `repeat(${payload.w}, minmax(36px, 1fr))`,
+          gap: '6px',
+          maxWidth: '540px',
+          margin: '0 auto 28px',
+          padding: '16px',
+          borderRadius: '12px',
+          background: 'var(--canvas-bg)',
+          border: '1px solid var(--border-glass)',
+          boxShadow: 'inset 0 2px 8px rgba(0,0,0,0.05)'
         }}>
           {cells.map((cell) => (
             <div
               key={cell.index}
+              className={cell.cellType}
               style={{
-                width: '45px',
-                height: '45px',
-                backgroundColor: cell.bgColor,
-                border: '2px solid #ddd',
+                aspectRatio: '1',
+                background: cell.cellBg,
+                border: cell.border,
+                borderRadius: '6px',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
-                fontSize: '18px',
+                fontSize: '13px',
                 color: 'white',
                 fontWeight: 'bold',
-                borderRadius: '6px',
-                transition: 'all 0.3s ease',
-                cursor: 'default',
-                boxShadow: cell.status ? '0 2px 4px rgba(0,0,0,0.2)' : 'none'
+                boxShadow: cell.shadow,
+                transition: 'all 0.25s cubic-bezier(0.4, 0, 0.2, 1)',
+                cursor: 'default'
               }}
-              title={`Cell ${cell.index}: ${cell.status || 'empty'}`}
             >
-              {cell.label}
+              {cell.cellLabel}
             </div>
           ))}
         </div>
 
-        <div style={{ textAlign: 'center', color: '#666', fontSize: '14px', marginTop: '20px' }}>
-          <div style={{ marginBottom: '10px' }}>
-            <strong>Legend:</strong>
+        {/* Legend */}
+        <div className="glass-visualizer" style={{ 
+          padding: '16px',
+          maxWidth: '540px',
+          margin: '0 auto'
+        }}>
+          <div style={{ 
+            display: 'flex', 
+            justifyContent: 'center', 
+            gap: '16px', 
+            flexWrap: 'wrap',
+            fontSize: '12px',
+            fontWeight: 600,
+            color: 'var(--text-secondary)'
+          }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+              <div style={{ width: '16px', height: '16px', background: 'linear-gradient(135deg, #ef4444, #b91c1c)', borderRadius: '4px' }}></div>
+              <span>Start</span>
+            </div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+              <div style={{ width: '16px', height: '16px', background: 'linear-gradient(135deg, #c084fc, #7c3aed)', borderRadius: '4px' }}></div>
+              <span>Goal</span>
+            </div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+              <div style={{ width: '16px', height: '16px', background: 'linear-gradient(135deg, #34d399, #059669)', borderRadius: '4px' }}></div>
+              <span>Path</span>
+            </div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+              <div style={{ width: '16px', height: '16px', background: 'linear-gradient(135deg, #fbbf24, #d97706)', borderRadius: '4px' }}></div>
+              <span>Frontier</span>
+            </div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+              <div style={{ width: '16px', height: '16px', background: 'linear-gradient(135deg, #60a5fa, #2563eb)', borderRadius: '4px' }}></div>
+              <span>Visited</span>
+            </div>
           </div>
-          <div style={{ display: 'flex', justifyContent: 'center', gap: '20px', flexWrap: 'wrap' }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-              <div style={{ width: '20px', height: '20px', backgroundColor: '#ef4444', borderRadius: '3px' }}></div>
-              <span>Start (S)</span>
-            </div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-              <div style={{ width: '20px', height: '20px', backgroundColor: '#8b5cf6', borderRadius: '3px' }}></div>
-              <span>Goal (G)</span>
-            </div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-              <div style={{ width: '20px', height: '20px', backgroundColor: '#10b981', borderRadius: '3px' }}></div>
-              <span>Path (✓)</span>
-            </div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-              <div style={{ width: '20px', height: '20px', backgroundColor: '#f59e0b', borderRadius: '3px' }}></div>
-              <span>Frontier (◆)</span>
-            </div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-              <div style={{ width: '20px', height: '20px', backgroundColor: '#3b82f6', borderRadius: '3px' }}></div>
-              <span>Visited (●)</span>
-            </div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-              <div style={{ width: '20px', height: '20px', backgroundColor: '#374151', borderRadius: '3px' }}></div>
-              <span>Obstacle (🚫)</span>
-            </div>
-          </div>
-          <div style={{ marginTop: '15px' }}>
-            <div>📊 Visited: {frame.visited.length} | Frontier: {frame.frontier.length} | Path: {payload.path.length}</div>
+          <div style={{ 
+            marginTop: '14px', 
+            borderTop: '1px solid var(--border-glass)',
+            paddingTop: '10px',
+            textAlign: 'center',
+            fontSize: '12px',
+            color: 'var(--text-muted)',
+            fontFamily: 'var(--font-mono)'
+          }}>
+            Visited: {frame.visited.length} cells | Frontier: {frame.frontier.length} cells
           </div>
         </div>
       </div>
@@ -464,20 +745,15 @@ export default function MainVisualizer() {
     const frame = payload.frames[currentStep] || payload.frames[0];
     if (!frame) return <div>No frame data</div>;
 
-    // Build adjacency map from edges
     const edgeMap = new Map<number, number[]>();
     frame.edges.forEach(edge => {
-      if (!edgeMap.has(edge.from)) {
-        edgeMap.set(edge.from, []);
-      }
+      if (!edgeMap.has(edge.from)) edgeMap.set(edge.from, []);
       edgeMap.get(edge.from)!.push(edge.to);
     });
 
-    // Find root node (node with no incoming edges)
     const allChildIds = new Set(frame.edges.map(e => e.to));
     const rootNode = frame.nodes.find(n => !allChildIds.has(n.id));
 
-    // Calculate tree positions
     const nodePositions = new Map<number, { x: number; y: number }>();
     const layoutTree = (nodeId: number, x: number, y: number, xOffset: number) => {
       nodePositions.set(nodeId, { x, y });
@@ -485,198 +761,174 @@ export default function MainVisualizer() {
       let childX = x - (children.length * xOffset) / 2;
 
       children.forEach((childId) => {
-        layoutTree(childId, childX, y + 80, xOffset / 2);
+        layoutTree(childId, childX, y + 70, xOffset / 2);
         childX += xOffset;
       });
     };
 
     if (rootNode) {
-      layoutTree(rootNode.id, 200, 30, 100);
-    } else if (frame.nodes.length > 0) {
-      // Fallback: arrange nodes linearly
-      frame.nodes.forEach((node, idx) => {
-        nodePositions.set(node.id, { x: 50 + idx * 80, y: 30 });
-      });
+      layoutTree(rootNode.id, 200, 30, 110);
     }
 
-    // Compute bounds for responsive spacing so tree stays inside frame.
     const rawPoints = Array.from(nodePositions.values());
     const minX = rawPoints.length ? Math.min(...rawPoints.map((p) => p.x)) : 0;
     const maxX = rawPoints.length ? Math.max(...rawPoints.map((p) => p.x)) : 400;
     const minY = rawPoints.length ? Math.min(...rawPoints.map((p) => p.y)) : 0;
     const maxY = rawPoints.length ? Math.max(...rawPoints.map((p) => p.y)) : 300;
-    const padX = 80;
-    const padY = 50;
-    const viewW = Math.max(720, (maxX - minX) + padX * 2);
-    const viewH = Math.max(360, (maxY - minY) + padY * 2);
+    const padX = 60;
+    const padY = 40;
+    const viewW = Math.max(680, (maxX - minX) + padX * 2);
+    const viewH = Math.max(340, (maxY - minY) + padY * 2);
+    
     const mapPoint = (p: { x: number; y: number }) => ({
       x: p.x - minX + padX,
       y: p.y - minY + padY
     });
 
-    // Draw edges (SVG) with left/right direction labels.
-    const edges = frame.edges.map((edge, idx) => {
-      const fromPos = nodePositions.get(edge.from);
-      const toPos = nodePositions.get(edge.to);
-
-      if (!fromPos || !toPos) return null;
-      const fromMapped = mapPoint(fromPos);
-      const toMapped = mapPoint(toPos);
-      const parent = frame.nodes.find((n) => n.id === edge.from);
-      const child = frame.nodes.find((n) => n.id === edge.to);
-      const relation = parent && child ? (child.value < parent.value ? 'L' : 'R') : '';
-      const lx = (fromMapped.x + toMapped.x) / 2;
-      const ly = (fromMapped.y + toMapped.y) / 2 - 6;
-
-      return (
-        <g key={`edge-${idx}`}>
-          <line
-            x1={fromMapped.x}
-            y1={fromMapped.y + 25}
-            x2={toMapped.x}
-            y2={toMapped.y - 25}
-            stroke="#94a3b8"
-            strokeWidth="2"
-            pointerEvents="none"
-          />
-          {relation && (
-            <text
-              x={lx}
-              y={ly}
-              textAnchor="middle"
-              fontSize="10"
-              fontWeight="700"
-              fill="#64748b"
-              pointerEvents="none"
-            >
-              {relation}
-            </text>
-          )}
-        </g>
-      );
-    });
-
-    // Draw nodes
-    const nodes = frame.nodes.map((node) => {
-      const pos = nodePositions.get(node.id);
-      if (!pos) return null;
-      const mapped = mapPoint(pos);
-
-      const isHighlighted = frame.highlightIds.includes(node.id);
-      const isInserted = frame.insertedId === node.id;
-
-      return (
-        <g key={`node-${node.id}`} transform={`translate(${mapped.x}, ${mapped.y})`}>
-          {/* Node circle background */}
-          <circle
-            cx="0"
-            cy="0"
-            r="25"
-            fill={isInserted ? '#10b981' : isHighlighted ? '#f59e0b' : '#3b82f6'}
-            stroke="#fff"
-            strokeWidth="2"
-            style={{
-              transition: 'all 0.3s ease',
-              filter: isInserted || isHighlighted ? 'drop-shadow(0 2px 8px rgba(0,0,0,0.3))' : 'none'
-            }}
-          />
-          {/* Node value text */}
-          <text
-            x="0"
-            y="0"
-            textAnchor="middle"
-            dy="0.3em"
-            fill="white"
-            fontSize="14"
-            fontWeight="bold"
-            pointerEvents="none"
-          >
-            {node.value}
-          </text>
-        </g>
-      );
-    });
-
-    const containerHeight = frame.nodes.length > 0 ? 320 : 100;
-
     return (
-      <div style={{ padding: '20px' }}>
-        <h3 style={{ textAlign: 'center', marginBottom: '20px' }}>
-          BST Insert - Step {currentStep + 1} of {payload.frames.length}
+      <div style={{ padding: '24px' }}>
+        {STYLE_INJECTION}
+        <h3 style={{ textAlign: 'center', marginBottom: '24px', fontWeight: 700 }}>
+          Binary Search Tree Insertion
         </h3>
 
-        <div style={{
+        <div className="glass-visualizer" style={{
+          padding: '16px',
+          overflow: 'auto',
+          minHeight: '320px',
+          maxHeight: '60vh',
           display: 'flex',
           justifyContent: 'center',
-          marginBottom: '30px',
-          backgroundColor: '#f8fafc',
-          borderRadius: '8px',
-          border: '1px solid #e5e7eb',
-          padding: '20px',
-          overflow: 'auto',
-          minHeight: `${Math.min(420, Math.max(280, viewH))}px`,
-          maxHeight: '70vh'
+          background: 'var(--canvas-bg)'
         }}>
           <svg
             width="100%"
-            height={Math.max(320, Math.min(560, viewH))}
+            height={Math.max(300, viewH)}
             viewBox={`0 0 ${viewW} ${viewH}`}
-            style={{ minWidth: `${Math.min(1200, viewW)}px` }}
+            style={{ minWidth: `${Math.min(1000, viewW)}px`, transition: 'all 0.3s' }}
           >
-            {/* Draw edges first (so they appear behind nodes) */}
-            {edges}
-            {/* Draw nodes on top */}
-            {nodes}
+            {renderSVGDefs()}
+            
+            {/* Bezier Connectors */}
+            {frame.edges.map((edge, idx) => {
+              const fromPos = nodePositions.get(edge.from);
+              const toPos = nodePositions.get(edge.to);
+              if (!fromPos || !toPos) return null;
+              
+              const fromMapped = mapPoint(fromPos);
+              const toMapped = mapPoint(toPos);
+              
+              const controlY = (fromMapped.y + toMapped.y) / 2;
+              const dPath = `M ${fromMapped.x} ${fromMapped.y} C ${fromMapped.x} ${controlY}, ${toMapped.x} ${controlY}, ${toMapped.x} ${toMapped.y}`;
+              
+              const parent = frame.nodes.find((n) => n.id === edge.from);
+              const child = frame.nodes.find((n) => n.id === edge.to);
+              const isLeft = parent && child ? child.value < parent.value : false;
+              
+              return (
+                <g key={`edge-${idx}`}>
+                  <path
+                    d={dPath}
+                    fill="none"
+                    stroke="var(--border-input)"
+                    strokeWidth="2.5"
+                    style={{ transition: 'all 0.3s' }}
+                  />
+                  <g transform={`translate(${(fromMapped.x + toMapped.x) / 2}, ${(fromMapped.y + toMapped.y) / 2})`}>
+                    <circle r="8" fill="var(--bg-glass-solid)" stroke="var(--border-glass)" strokeWidth="1" />
+                    <text
+                      textAnchor="middle"
+                      dy="0.32em"
+                      fontSize="9"
+                      fontWeight="800"
+                      fill="var(--text-muted)"
+                    >
+                      {isLeft ? 'L' : 'R'}
+                    </text>
+                  </g>
+                </g>
+              );
+            })}
+
+            {/* Nodes */}
+            {frame.nodes.map((node) => {
+              const pos = nodePositions.get(node.id);
+              if (!pos) return null;
+              const mapped = mapPoint(pos);
+
+              const isHighlighted = frame.highlightIds.includes(node.id);
+              const isInserted = frame.insertedId === node.id;
+
+              let fill = 'url(#primaryGrad)';
+              let filter = 'url(#shadow)';
+              let borderStroke = 'var(--bg-glass-solid)';
+
+              if (isInserted) {
+                fill = 'url(#sortedGrad)';
+                filter = 'drop-shadow(0 0 10px rgba(16,185,129,0.7))';
+              } else if (isHighlighted) {
+                fill = 'url(#compareGrad)';
+                filter = 'drop-shadow(0 0 10px rgba(245,158,11,0.7))';
+              }
+
+              return (
+                <g key={`node-${node.id}`} transform={`translate(${mapped.x}, ${mapped.y})`} className="animate-scale-in">
+                  <circle
+                    cx="0"
+                    cy="0"
+                    r="20"
+                    fill={fill}
+                    stroke={borderStroke}
+                    strokeWidth="2"
+                    filter={filter}
+                    style={{ transition: 'all 0.3s' }}
+                  />
+                  {isHighlighted && !isInserted && (
+                    <circle
+                      cx="0"
+                      cy="0"
+                      r="25"
+                      fill="none"
+                      stroke="#fbbf24"
+                      strokeWidth="1.5"
+                      opacity="0.5"
+                      className="pulse-node"
+                    />
+                  )}
+                  <text
+                    x="0"
+                    y="0"
+                    textAnchor="middle"
+                    dy="0.32em"
+                    fill="white"
+                    fontSize="11"
+                    fontWeight="800"
+                    fontFamily="var(--font-mono)"
+                    pointerEvents="none"
+                  >
+                    {node.value}
+                  </text>
+                </g>
+              );
+            })}
           </svg>
         </div>
 
-        <div style={{ textAlign: 'center', color: '#666', fontSize: '14px' }}>
-          <div style={{ marginBottom: '10px' }}>
-            <strong>Legend:</strong>
-          </div>
+        {/* Legend */}
+        <div style={{ textAlign: 'center', marginTop: '20px', fontSize: '13px', color: 'var(--text-secondary)' }}>
           <div style={{ display: 'flex', justifyContent: 'center', gap: '20px', flexWrap: 'wrap' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-              <div style={{
-                width: '20px',
-                height: '20px',
-                backgroundColor: '#3b82f6',
-                borderRadius: '50%',
-                border: '2px solid #fff'
-              }}></div>
-              <span>Regular node</span>
+              <div style={{ width: '16px', height: '16px', background: 'linear-gradient(135deg, #818cf8, #6366f1)', borderRadius: '50%' }}></div>
+              <span>Active Nodes</span>
             </div>
             <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-              <div style={{
-                width: '20px',
-                height: '20px',
-                backgroundColor: '#f59e0b',
-                borderRadius: '50%',
-                border: '2px solid #fff',
-                boxShadow: '0 2px 8px rgba(0,0,0,0.3)'
-              }}></div>
-              <span>Highlighted (comparing)</span>
+              <div style={{ width: '16px', height: '16px', background: 'linear-gradient(135deg, #fbbf24, #d97706)', borderRadius: '50%' }}></div>
+              <span>Comparing</span>
             </div>
             <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-              <div style={{
-                width: '20px',
-                height: '20px',
-                backgroundColor: '#10b981',
-                borderRadius: '50%',
-                border: '2px solid #fff',
-                boxShadow: '0 2px 8px rgba(0,0,0,0.3)'
-              }}></div>
-              <span>Recently inserted</span>
+              <div style={{ width: '16px', height: '16px', background: 'linear-gradient(135deg, #34d399, #059669)', borderRadius: '50%' }}></div>
+              <span>Inserted</span>
             </div>
-          </div>
-          <div style={{ marginTop: '15px' }}>
-            <div>🌳 Nodes shown: {frame.nodes.length} / Requested inserts: {payload.inserts.length}</div>
-            <div style={{ fontSize: '12px', marginTop: '4px' }}>Edge label <strong>L</strong> = left child, <strong>R</strong> = right child</div>
-            {frame.highlightIds.length > 0 && (
-              <div>🎯 Currently comparing: {frame.highlightIds.length} node(s)</div>
-            )}
-            {frame.insertedId !== undefined && (
-              <div>✨ Just inserted: {frame.nodes.find(n => n.id === frame.insertedId)?.value}</div>
-            )}
           </div>
         </div>
       </div>
@@ -688,57 +940,83 @@ export default function MainVisualizer() {
     if (!frame || !frame.nodes) return <div>No frame data</div>;
 
     return (
-      <div style={{ padding: '20px' }}>
-        <h3 style={{ textAlign: 'center', marginBottom: '20px' }}>
-          Linked List - Step {currentStep + 1} of {payload.frames.length}
+      <div style={{ padding: '24px' }}>
+        {STYLE_INJECTION}
+        <h3 style={{ textAlign: 'center', marginBottom: '24px', fontWeight: 700 }}>
+          Linked List Simulator
         </h3>
 
         <div style={{
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'center',
-          gap: '0px',
-          marginBottom: '30px',
-          flexWrap: 'wrap'
+          gap: '12px',
+          marginBottom: '32px',
+          padding: '24px',
+          flexWrap: 'wrap',
+          minHeight: '140px'
         }}>
-          {frame.nodes.map((node, idx) => (
-            <div key={node.id} style={{ display: 'flex', alignItems: 'center' }}>
-              <div
-                style={{
-                  width: '60px',
-                  height: '60px',
-                  backgroundColor: frame.highlightIndices.includes(idx) ? '#f59e0b' : '#3b82f6',
-                  border: '2px solid #fff',
-                  borderRadius: '8px',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  color: 'white',
-                  fontWeight: 'bold',
-                  fontSize: '18px',
-                  boxShadow: '0 2px 8px rgba(0,0,0,0.2)',
-                  transition: 'all 0.3s ease'
-                }}
-              >
-                {node.value}
-              </div>
-              {idx < frame.nodes.length - 1 && (
-                <div style={{ 
-                  width: '30px', 
-                  height: '2px', 
-                  backgroundColor: '#999',
-                  margin: '0 -2px'
-                }}>
-                  <div style={{ width: '6px', height: '6px', backgroundColor: '#999', marginLeft: '12px', marginTop: '-2px' }}></div>
+          {frame.nodes.map((node, idx) => {
+            const isHighlighted = frame.highlightIndices.includes(idx);
+            
+            return (
+              <div key={node.id} style={{ display: 'flex', alignItems: 'center', gap: '12px' }} className="animate-scale-in">
+                <div 
+                  className="glass-visualizer"
+                  style={{
+                    display: 'flex',
+                    border: isHighlighted ? '2px solid #fbbf24' : '1px solid var(--border-glass)',
+                    borderRadius: '10px',
+                    overflow: 'hidden',
+                    width: '90px',
+                    height: '52px',
+                    boxShadow: isHighlighted ? '0 0 12px rgba(245,158,11,0.3)' : 'var(--card-shadow)',
+                    transition: 'all 0.3s'
+                  }}
+                >
+                  <div style={{
+                    flex: 2,
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    fontFamily: 'var(--font-mono)',
+                    fontWeight: 700,
+                    fontSize: '15px',
+                    color: 'var(--text-primary)',
+                    background: isHighlighted ? 'rgba(245,158,11,0.06)' : 'transparent'
+                  }}>
+                    {node.value}
+                  </div>
+                  <div style={{
+                    flex: 1,
+                    borderLeft: '1px solid var(--border-glass)',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    background: 'var(--bg-input)',
+                    fontSize: '10px',
+                    color: 'var(--text-muted)',
+                    fontFamily: 'var(--font-mono)',
+                    fontWeight: 600
+                  }}>
+                    •
+                  </div>
                 </div>
-              )}
-            </div>
-          ))}
+
+                {idx < frame.nodes.length - 1 && (
+                  <svg width="24" height="16" viewBox="0 0 24 16" fill="none">
+                    <path d="M0 8H20M20 8L14 3M20 8L14 13" stroke="var(--text-muted)" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
+                  </svg>
+                )}
+              </div>
+            );
+          })}
         </div>
 
-        <div style={{ textAlign: 'center', color: '#666', fontSize: '14px' }}>
-          <div>📍 Current index: {frame.currentIndex}</div>
-          <div>✅ Highlighted nodes: {frame.highlightIndices.length}</div>
+        <div style={{ textAlign: 'center', fontSize: '13px', color: 'var(--text-secondary)' }}>
+          <span className="complexity-badge">
+            📍 Current Index: {frame.currentIndex !== undefined ? frame.currentIndex : '—'}
+          </span>
         </div>
       </div>
     );
@@ -749,54 +1027,106 @@ export default function MainVisualizer() {
     if (!frame) return <div>No frame data</div>;
 
     return (
-      <div style={{ padding: '20px' }}>
-        <h3 style={{ textAlign: 'center', marginBottom: '20px' }}>
-          Queue (FIFO) - Step {currentStep + 1} of {payload.frames.length}
+      <div style={{ padding: '24px' }}>
+        {STYLE_INJECTION}
+        <h3 style={{ textAlign: 'center', marginBottom: '24px', fontWeight: 700 }}>
+          Queue Visualizer (FIFO)
         </h3>
 
         <div style={{
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'center',
-          gap: '8px',
-          marginBottom: '30px',
-          padding: '20px',
-          backgroundColor: '#f9fafb',
-          borderRadius: '8px',
-          border: '2px solid #e5e7eb',
-          minHeight: '100px',
-          flexWrap: 'wrap'
+          minHeight: '140px',
+          marginBottom: '28px'
         }}>
-          {frame.elements.length === 0 ? (
-            <div style={{ color: '#999', fontSize: '16px' }}>Empty Queue</div>
-          ) : (
-            frame.elements.map((elem, idx) => (
-              <div
-                key={elem.id}
-                style={{
-                  padding: '12px 20px',
-                  backgroundColor: idx === frame.front ? '#ef4444' : idx === frame.rear ? '#10b981' : '#3b82f6',
-                  color: 'white',
-                  borderRadius: '6px',
-                  fontWeight: 'bold',
-                  fontSize: '16px',
-                  boxShadow: '0 2px 8px rgba(0,0,0,0.2)',
-                  transition: 'all 0.3s ease'
-                }}
-              >
-                {elem.value}
-                {idx === frame.front && <span style={{ marginLeft: '6px' }}>👈</span>}
-                {idx === frame.rear && <span style={{ marginLeft: '6px' }}>👉</span>}
+          <div 
+            className="glass-visualizer"
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              gap: '12px',
+              padding: '16px 24px',
+              width: '100%',
+              maxWidth: '680px',
+              minHeight: '80px',
+              borderTop: '2px solid var(--accent)',
+              borderBottom: '2px solid var(--accent)',
+              borderRadius: '0px',
+              background: 'rgba(99, 102, 241, 0.03)',
+              overflowX: 'auto',
+              boxShadow: 'inset 0 4px 12px rgba(0,0,0,0.05)'
+            }}
+          >
+            {frame.elements.length === 0 ? (
+              <div style={{ color: 'var(--text-muted)', fontSize: '14px', width: '100%', textAlign: 'center', fontWeight: 500 }}>
+                Empty Queue Buffer
               </div>
-            ))
-          )}
+            ) : (
+              frame.elements.map((elem, idx) => {
+                const isFront = idx === frame.front;
+                const isRear = idx === frame.rear;
+                
+                let tagColor = 'var(--accent)';
+                if (isFront) tagColor = '#ef4444';
+                else if (isRear) tagColor = '#10b981';
+
+                return (
+                  <div 
+                    key={elem.id} 
+                    className="animate-slide-left"
+                    style={{
+                      display: 'flex',
+                      flexDirection: 'column',
+                      alignItems: 'center',
+                      gap: '8px'
+                    }}
+                  >
+                    <div style={{
+                      width: '54px',
+                      height: '54px',
+                      background: isFront ? 'linear-gradient(135deg, #ef4444, #dc2626)' : 
+                                  isRear ? 'linear-gradient(135deg, #34d399, #059669)' : 
+                                  'linear-gradient(135deg, #818cf8, #6366f1)',
+                      borderRadius: '10px',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      color: 'white',
+                      fontWeight: 700,
+                      fontFamily: 'var(--font-mono)',
+                      fontSize: '15px',
+                      boxShadow: '0 4px 10px rgba(0,0,0,0.1)'
+                    }}>
+                      {elem.value}
+                    </div>
+                    {(isFront || isRear) && (
+                      <span style={{ 
+                        fontSize: '9px', 
+                        fontWeight: 800, 
+                        color: tagColor,
+                        textTransform: 'uppercase',
+                        letterSpacing: '0.5px',
+                        background: isFront ? 'rgba(239,68,68,0.1)' : 'rgba(16,185,129,0.1)',
+                        padding: '2px 6px',
+                        borderRadius: '4px',
+                        border: `1px solid ${isFront ? '#fca5a5' : '#a7f3d0'}`
+                      }}>
+                        {isFront && 'Front'}
+                        {isRear && 'Rear'}
+                      </span>
+                    )}
+                  </div>
+                );
+              })
+            )}
+          </div>
         </div>
 
-        <div style={{ textAlign: 'center', color: '#666', fontSize: '14px' }}>
-          <div style={{ marginBottom: '8px' }}>
-            <strong>Operation:</strong> {frame.operation}
+        <div style={{ textAlign: 'center', fontSize: '13px', color: 'var(--text-secondary)' }}>
+          <div className="complexity-badge" style={{ textTransform: 'capitalize' }}>
+            Operation: <strong>{frame.operation || 'None'}</strong>
           </div>
-          <div>📊 Queue size: {frame.elements.length}</div>
         </div>
       </div>
     );
@@ -807,9 +1137,10 @@ export default function MainVisualizer() {
     if (!frame) return <div>No frame data</div>;
 
     return (
-      <div style={{ padding: '20px' }}>
-        <h3 style={{ textAlign: 'center', marginBottom: '20px' }}>
-          Stack (LIFO) - Step {currentStep + 1} of {payload.frames.length}
+      <div style={{ padding: '24px' }}>
+        {STYLE_INJECTION}
+        <h3 style={{ textAlign: 'center', marginBottom: '24px', fontWeight: 700 }}>
+          Stack Visualizer (LIFO)
         </h3>
 
         <div style={{
@@ -817,45 +1148,81 @@ export default function MainVisualizer() {
           flexDirection: 'column',
           alignItems: 'center',
           justifyContent: 'flex-end',
-          gap: '4px',
-          marginBottom: '30px',
-          padding: '20px',
-          backgroundColor: '#f9fafb',
-          borderRadius: '8px',
-          border: '2px solid #e5e7eb',
-          minHeight: '250px'
+          minHeight: '290px',
+          marginBottom: '24px'
         }}>
-          {frame.elements.length === 0 ? (
-            <div style={{ color: '#999', fontSize: '16px' }}>Empty Stack</div>
-          ) : (
-            frame.elements.map((elem, idx) => (
-              <div
-                key={elem.id}
-                style={{
-                  width: '100px',
-                  padding: '12px 20px',
-                  backgroundColor: idx === frame.top ? '#10b981' : '#3b82f6',
-                  color: 'white',
-                  borderRadius: '6px',
-                  fontWeight: 'bold',
-                  fontSize: '16px',
-                  textAlign: 'center',
-                  boxShadow: '0 2px 8px rgba(0,0,0,0.2)',
-                  transition: 'all 0.3s ease'
-                }}
-              >
-                {elem.value}
-                {idx === frame.top && <div style={{ fontSize: '12px', marginTop: '4px' }}>TOP 👆</div>}
+          <div style={{
+            display: 'flex',
+            flexDirection: 'column-reverse',
+            justifyContent: 'flex-start',
+            gap: '8px',
+            padding: '16px 12px 12px 12px',
+            background: 'rgba(99, 102, 241, 0.03)',
+            borderLeft: '4px solid var(--accent)',
+            borderRight: '4px solid var(--accent)',
+            borderBottom: '4px solid var(--accent)',
+            borderBottomLeftRadius: '14px',
+            borderBottomRightRadius: '14px',
+            width: '130px',
+            minHeight: '240px',
+            boxShadow: 'inset 0 -8px 24px rgba(99, 102, 241, 0.04)'
+          }}>
+            {frame.elements.length === 0 ? (
+              <div style={{ color: 'var(--text-muted)', fontSize: '12px', textAlign: 'center', margin: 'auto 0', fontWeight: 500 }}>
+                Empty Stack
               </div>
-            ))
-          )}
+            ) : (
+              frame.elements.map((elem, idx) => {
+                const isTop = idx === frame.top;
+                return (
+                  <div
+                    key={elem.id}
+                    className="animate-slide-down"
+                    style={{
+                      width: '100%',
+                      padding: '12px 10px',
+                      background: isTop ? 'linear-gradient(135deg, #34d399, #059669)' : 'linear-gradient(135deg, #818cf8, #6366f1)',
+                      color: 'white',
+                      borderRadius: '8px',
+                      fontWeight: 700,
+                      fontSize: '14px',
+                      fontFamily: 'var(--font-mono)',
+                      textAlign: 'center',
+                      boxShadow: '0 2px 6px rgba(0,0,0,0.15)',
+                      transition: 'all 0.3s',
+                      position: 'relative'
+                    }}
+                  >
+                    {elem.value}
+                    {isTop && (
+                      <span style={{
+                        position: 'absolute',
+                        right: '-50px',
+                        top: '50%',
+                        transform: 'translateY(-50%)',
+                        fontSize: '9px',
+                        fontWeight: 800,
+                        color: '#10b981',
+                        border: '1px solid #a7f3d0',
+                        background: 'rgba(16,185,129,0.1)',
+                        padding: '2px 5px',
+                        borderRadius: '4px',
+                        letterSpacing: '0.5px'
+                      }}>
+                        TOP
+                      </span>
+                    )}
+                  </div>
+                );
+              })
+            )}
+          </div>
         </div>
 
-        <div style={{ textAlign: 'center', color: '#666', fontSize: '14px' }}>
-          <div style={{ marginBottom: '8px' }}>
-            <strong>Operation:</strong> {frame.operation}
+        <div style={{ textAlign: 'center', fontSize: '13px', color: 'var(--text-secondary)' }}>
+          <div className="complexity-badge" style={{ textTransform: 'capitalize' }}>
+            Operation: <strong>{frame.operation || 'None'}</strong>
           </div>
-          <div>📊 Stack size: {frame.elements.length}</div>
         </div>
       </div>
     );
@@ -868,26 +1235,31 @@ export default function MainVisualizer() {
     const algoName = payload.algo === 'bfs' ? 'BFS (Breadth-First Search)' : 'DFS (Depth-First Search)';
     const queueStackName = payload.algo === 'bfs' ? 'Queue' : 'Stack';
 
-    const panelItems = payload.algo === 'bfs' ? frame.queue : frame.queue;
+    const panelItems = frame.queue;
     const slotCount = 6;
-    const renderSlots = (items: number[], borderColor: string, textColor: string) => {
+    
+    const renderSlots = (items: number[], borderColor: string, activeColor: string) => {
       const vals = items.slice(0, slotCount);
       while (vals.length < slotCount) vals.push(-1);
+      
       return vals.map((v, i) => (
         <div
           key={`slot-${i}`}
           style={{
-            width: '34px',
-            height: '34px',
-            border: `2px solid ${borderColor}`,
-            borderRadius: '4px',
+            width: '36px',
+            height: '36px',
+            border: `1px dashed ${v === -1 ? 'var(--border-glass)' : borderColor}`,
+            borderRadius: '8px',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
             fontSize: '12px',
+            fontFamily: 'var(--font-mono)',
             fontWeight: 700,
-            color: textColor,
-            background: v === -1 ? 'transparent' : '#fff'
+            color: 'white',
+            background: v === -1 ? 'transparent' : activeColor,
+            boxShadow: v !== -1 ? '0 2px 5px rgba(0,0,0,0.1)' : 'none',
+            transition: 'all 0.3s'
           }}
         >
           {v === -1 ? '' : v}
@@ -896,35 +1268,36 @@ export default function MainVisualizer() {
     };
 
     return (
-      <div style={{ padding: '20px' }}>
-        <h3 style={{ textAlign: 'center', marginBottom: '20px', color: '#333' }}>
-          {algoName} - Step {currentStep + 1} of {payload.frames.length}
+      <div style={{ padding: '24px' }}>
+        {STYLE_INJECTION}
+        <h3 style={{ textAlign: 'center', marginBottom: '24px', fontWeight: 700 }}>
+          {algoName} Traversal
         </h3>
 
         <div style={{
           display: 'grid',
-          gridTemplateColumns: '1fr minmax(280px, 360px)',
-          gap: '20px',
-          marginBottom: '20px',
+          gridTemplateColumns: '1fr 280px',
+          gap: '24px',
           alignItems: 'start'
         }}>
-          {/* Graph Visualization */}
-          <div style={{
-            backgroundColor: '#f9fafb',
-            borderRadius: '8px',
-            border: '1px solid #e5e7eb',
-            padding: '20px',
-            minHeight: '350px',
+          <div className="glass-visualizer" style={{
+            padding: '16px',
+            minHeight: '340px',
             display: 'flex',
             alignItems: 'center',
-            justifyContent: 'center'
+            justifyContent: 'center',
+            background: 'var(--canvas-bg)'
           }}>
-            <svg width="100%" height="350" viewBox="0 0 300 300" style={{ minWidth: '300px' }}>
-              {/* Draw edges first */}
+            <svg width="100%" height="320" viewBox="0 0 300 300" style={{ minWidth: '280px' }}>
+              {renderSVGDefs()}
+              
+              {/* Edges */}
               {frame.edges.map((edge, idx) => {
                 const fromNode = frame.nodes.find(n => n.id === edge.from);
                 const toNode = frame.nodes.find(n => n.id === edge.to);
                 if (!fromNode || !toNode) return null;
+
+                const isTraversed = frame.visited.includes(edge.from) && frame.visited.includes(edge.to);
 
                 return (
                   <line
@@ -933,51 +1306,65 @@ export default function MainVisualizer() {
                     y1={fromNode.y}
                     x2={toNode.x}
                     y2={toNode.y}
-                    stroke="#ccc"
-                    strokeWidth="2"
-                    pointerEvents="none"
+                    stroke={isTraversed ? '#10b981' : 'var(--border-input)'}
+                    strokeWidth={isTraversed ? '3' : '1.5'}
+                    style={{ opacity: isTraversed ? 0.8 : 0.4, transition: 'all 0.3s' }}
                   />
                 );
               })}
 
-              {/* Draw nodes */}
+              {/* Nodes */}
               {frame.nodes.map((node) => {
                 const isVisited = frame.visited.includes(node.id);
                 const isCurrent = node.id === frame.current;
                 const isInQueue = frame.queue.includes(node.id);
 
-                let bgColor = '#e0e7ff';
+                let fill = 'var(--border-input)';
+                let filter = 'url(#shadow)';
+                
                 if (isCurrent) {
-                  bgColor = '#f59e0b';
+                  fill = 'url(#compareGrad)';
+                  filter = 'drop-shadow(0 0 8px rgba(245, 158, 11, 0.7))';
                 } else if (isVisited) {
-                  bgColor = '#10b981';
+                  fill = 'url(#sortedGrad)';
+                  filter = 'drop-shadow(0 0 8px rgba(16, 185, 129, 0.5))';
                 } else if (isInQueue) {
-                  bgColor = '#3b82f6';
+                  fill = 'url(#primaryGrad)';
                 }
 
                 return (
-                  <g key={`node-${node.id}`}>
+                  <g key={`node-${node.id}`} className="animate-scale-in">
                     <circle
                       cx={node.x}
                       cy={node.y}
-                      r="18"
-                      fill={bgColor}
-                      stroke="white"
+                      r="16"
+                      fill={fill}
+                      stroke="var(--bg-glass-solid)"
                       strokeWidth="2"
-                      style={{
-                        filter: isCurrent ? 'drop-shadow(0 2px 8px rgba(0,0,0,0.3))' : 'none',
-                        transition: 'all 0.3s ease'
-                      }}
+                      filter={filter}
+                      style={{ transition: 'all 0.3s' }}
                     />
+                    {isCurrent && (
+                      <circle
+                        cx={node.x}
+                        cy={node.y}
+                        r="21"
+                        fill="none"
+                        stroke="#fbbf24"
+                        strokeWidth="1.5"
+                        opacity="0.6"
+                        className="pulse-node"
+                      />
+                    )}
                     <text
                       x={node.x}
                       y={node.y}
                       textAnchor="middle"
-                      dy="0.3em"
-                      fill="white"
-                      fontSize="14"
-                      fontWeight="bold"
-                      pointerEvents="none"
+                      dy="0.32em"
+                      fill={isCurrent || isVisited || isInQueue ? 'white' : 'var(--text-secondary)'}
+                      fontSize="10"
+                      fontWeight="800"
+                      fontFamily="var(--font-mono)"
                     >
                       {node.id}
                     </text>
@@ -987,74 +1374,46 @@ export default function MainVisualizer() {
             </svg>
           </div>
 
-          {/* State Panels */}
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
-            <div style={{ border: '1px solid #22c55e', borderRadius: '8px', padding: '10px' }}>
-              <div style={{ fontWeight: 800, color: '#15803d', marginBottom: '8px' }}>Visited</div>
-              <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
-                {renderSlots(frame.visited, '#22c55e', '#166534')}
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+            <div className="glass-visualizer" style={{ padding: '16px', borderLeft: '4px solid #10b981' }}>
+              <div style={{ fontSize: '11px', fontWeight: 800, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '1px', marginBottom: '10px' }}>
+                Visited History
               </div>
-            </div>
-            <div style={{ border: '1px solid #3b82f6', borderRadius: '8px', padding: '10px' }}>
-              <div style={{ fontWeight: 800, color: '#1d4ed8', marginBottom: '8px' }}>
-                {payload.algo === 'bfs' ? 'Queue' : 'Stack'}
-              </div>
-              <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
-                {renderSlots(panelItems, '#3b82f6', '#1e3a8a')}
-              </div>
-              <div style={{ marginTop: '6px', fontSize: '11px', color: '#64748b' }}>
-                {payload.algo === 'bfs' ? 'FRONT at left' : 'TOP at right'}
+              <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+                {renderSlots(frame.visited, '#10b981', 'linear-gradient(135deg, #34d399, #059669)')}
               </div>
             </div>
 
-            {/* Current Panel */}
-            <div style={{
-              backgroundColor: '#f59e0b15',
-              border: '1px solid #f59e0b',
-              borderRadius: '6px',
-              padding: '12px',
-              textAlign: 'center'
+            <div className="glass-visualizer" style={{ padding: '16px', borderLeft: '4px solid #4f46e5' }}>
+              <div style={{ fontSize: '11px', fontWeight: 800, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '1px', marginBottom: '10px' }}>
+                {queueStackName} State
+              </div>
+              <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+                {renderSlots(panelItems, '#4f46e5', 'linear-gradient(135deg, #818cf8, #6366f1)')}
+              </div>
+              <div style={{ marginTop: '10px', fontSize: '10px', color: 'var(--text-muted)', fontFamily: 'var(--font-mono)' }}>
+                {payload.algo === 'bfs' ? '← FRONT (Dequeue)' : '← TOP (Pop)'}
+              </div>
+            </div>
+
+            <div className="glass-visualizer" style={{
+              padding: '16px',
+              textAlign: 'center',
+              borderLeft: '4px solid #fbbf24',
+              background: 'rgba(245, 158, 11, 0.02)'
             }}>
-              <div style={{ fontSize: '12px', fontWeight: 'bold', color: '#b45309', marginBottom: '4px' }}>
-                PROCESSING
+              <div style={{ fontSize: '11px', fontWeight: 800, color: '#b45309', textTransform: 'uppercase', letterSpacing: '1.5px', marginBottom: '4px' }}>
+                Currently Processing
               </div>
               <div style={{
-                fontSize: '24px',
-                fontWeight: 'bold',
-                color: '#d97706'
+                fontSize: '28px',
+                fontWeight: 800,
+                color: '#d97706',
+                fontFamily: 'var(--font-mono)'
               }}>
                 {frame.current !== undefined ? frame.current : '—'}
               </div>
             </div>
-          </div>
-        </div>
-
-        {/* Legend */}
-        <div style={{
-          display: 'flex',
-          gap: '16px',
-          flexWrap: 'wrap',
-          justifyContent: 'center',
-          padding: '12px',
-          backgroundColor: '#f3f4f6',
-          borderRadius: '6px',
-          fontSize: '12px'
-        }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-            <div style={{ width: '16px', height: '16px', backgroundColor: '#e0e7ff', border: '1px solid #c7d2fe', borderRadius: '3px' }}></div>
-            <span>Unvisited</span>
-          </div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-            <div style={{ width: '16px', height: '16px', backgroundColor: '#3b82f6', border: '1px solid #1d4ed8', borderRadius: '3px' }}></div>
-            <span>In {queueStackName}</span>
-          </div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-            <div style={{ width: '16px', height: '16px', backgroundColor: '#f59e0b', border: '1px solid #d97706', borderRadius: '3px' }}></div>
-            <span>Current</span>
-          </div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-            <div style={{ width: '16px', height: '16px', backgroundColor: '#10b981', border: '1px solid #059669', borderRadius: '3px' }}></div>
-            <span>Visited</span>
           </div>
         </div>
       </div>
@@ -1066,7 +1425,7 @@ export default function MainVisualizer() {
   } else if (payload.algo === 'bfs' || payload.algo === 'dfs') {
     return renderBFSDFSVisualization(payload as BFSPayload);
   } else if (payload.algo === 'bfs-path' || payload.algo === 'dijkstra-shortest-path') {
-    return renderPathfindingVisualization(payload as GraphPayload);
+    return renderPathfindingVisualization(payload as GridPathPayload | DijkstraGraphPayload);
   } else if (payload.algo === 'bst-insert') {
     return renderTreeVisualization(payload as TreePayload);
   } else if (payload.algo === 'linked-list') {
