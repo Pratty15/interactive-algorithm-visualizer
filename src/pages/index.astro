@@ -488,9 +488,12 @@ import MainVisualizer from '../components/MainVisualizer3D';
               <option value="selection-sort">Selection Sort</option>
               <option value="insertion-sort">Insertion Sort</option>
               <option value="quick-sort">Quick Sort</option>
+              <option value="merge-sort">Merge Sort</option>
+              <option value="heap-sort">Heap Sort</option>
               <option value="binary-search">Binary Search</option>
               <option value="bfs">Graph BFS</option>
               <option value="dfs">Graph DFS</option>
+              <option value="bfs-path">BFS Grid Pathfinding</option>
               <option value="dijkstra-shortest-path">Dijkstra Shortest Path</option>
               <option value="linked-list">Linked List</option>
               <option value="queue">Queue</option>
@@ -510,14 +513,14 @@ import MainVisualizer from '../components/MainVisualizer3D';
               <input id="customInput" name="customInput" type="text" placeholder="e.g. 15, 8, 24, 5, 30" />
             </div>
             <div id="controls-search-target" class="field" style="display:none;">
-              <label for="target">Search Target Value</label>
-              <input id="target" name="target" type="number" min="1" max="100" value="15" />
+              <label for="target">Search Target Value (optional)</label>
+              <input id="target" name="target" type="number" min="1" max="100" placeholder="Leave blank for random value from array" />
             </div>
             <div id="controls-graph-count" class="field" style="display:none;">
               <label for="count">Vertices</label>
               <input id="count" name="count" type="number" min="5" max="10" value="7" />
             </div>
-            <div id="controls-dijkstra" style="display:none;">
+            <div id="controls-grid-path" style="display:none;">
               <div class="field"><label for="w">Grid Width</label><input id="w" name="w" type="number" min="5" max="12" value="10" /></div>
               <div class="field"><label for="h">Grid Height</label><input id="h" name="h" type="number" min="5" max="12" value="10" /></div>
               <div class="field"><label for="obstacleDensity">Obstacle Density</label><input id="obstacleDensity" name="obstacleDensity" type="number" min="0" max="0.45" step="0.05" value="0.2" /></div>
@@ -600,9 +603,12 @@ import MainVisualizer from '../components/MainVisualizer3D';
           'selection-sort': '/api/visualize/selection-sort',
           'insertion-sort': '/api/visualize/insertion-sort',
           'quick-sort': '/api/visualize/quick-sort',
+          'merge-sort': '/api/visualize/merge-sort',
+          'heap-sort': '/api/visualize/heap-sort',
           'binary-search': '/api/visualize/binary-search',
           'bfs': '/api/visualize/bfs',
           'dfs': '/api/visualize/dfs',
+          'bfs-path': '/api/visualize/bfs-path',
           'dijkstra-shortest-path': '/api/visualize/dijkstra-shortest-path',
           'linked-list': '/api/visualize/linked-list',
           'queue': '/api/visualize/queue',
@@ -614,9 +620,12 @@ import MainVisualizer from '../components/MainVisualizer3D';
           'selection-sort': 'Selection Sort divides the input list into two parts: a sorted sublist at the left and an unsorted sublist at the right. It repeatedly finds the smallest element in the unsorted list and swaps it with the leftmost unsorted element.',
           'insertion-sort': 'Insertion Sort builds a sorted array one element at a time. It iterates through the input elements and inserts each new element into its proper position within the already sorted prefix.',
           'quick-sort': 'Quick Sort is an efficient, divide-and-conquer sorting algorithm. It selects a pivot element and partitions the array such that smaller elements are on the left and larger elements are on the right of the pivot.',
+          'merge-sort': 'Merge Sort is an efficient, comparison-based, divide-and-conquer algorithm. It recursively splits the array in halves, sorts each half, and merges the sorted halves back together.',
+          'heap-sort': 'Heap Sort is a comparison-based sorting algorithm using a binary max-heap structure. It builds a max-heap from the input data and repeatedly extracts the maximum element to the sorted portion.',
           'binary-search': 'Binary Search is an efficient algorithm for finding an item from a sorted list of items. It works by repeatedly dividing in half the portion of the list that could contain the item, until you narrow down the possible locations to just one.',
           'bfs': 'Breadth-First Search (BFS) is an algorithm for traversing or searching graph data structures. It starts at a source node and explores all of its neighbor nodes at the present depth level before moving to the next level.',
           'dfs': 'Depth-First Search (DFS) is a graph traversal algorithm that starts at a source node and explores as far as possible along each branch before backtracking.',
+          'bfs-path': 'BFS Grid Pathfinding applies Breadth-First Search to a 2D grid with obstacles, exploring cell-by-cell outward from the start to guarantee the shortest path (in steps) to the goal.',
           'dijkstra-shortest-path': 'Dijkstra\'s algorithm finds the shortest path between nodes in a weighted graph. It maintains a set of visited nodes and relaxes distances greedily.',
           'linked-list': 'A Linked List is a linear collection of data elements whose order is not given by their physical placement in memory. Instead, each element points to the next.',
           'queue': 'A Queue is a linear data structure that follows the First-In-First-Out (FIFO) principle. Elements are inserted at the rear and removed from the front.',
@@ -628,9 +637,12 @@ import MainVisualizer from '../components/MainVisualizer3D';
           'selection-sort': 'TC: O(n²) • SC: O(1)',
           'insertion-sort': 'TC: O(n²) • SC: O(1) • Best: O(n)',
           'quick-sort': 'TC: O(n log n) • SC: O(log n) • Worst: O(n²)',
+          'merge-sort': 'TC: O(n log n) • SC: O(n)',
+          'heap-sort': 'TC: O(n log n) • SC: O(1)',
           'binary-search': 'TC: O(log n) • SC: O(1)',
           'bfs': 'TC: O(V + E) • SC: O(V)',
           'dfs': 'TC: O(V + E) • SC: O(V)',
+          'bfs-path': 'TC: O(V + E) • SC: O(V) • V = grid cells',
           'dijkstra-shortest-path': 'TC: O((V + E) log V) • SC: O(V)',
           'linked-list': 'Access: O(n) • Insert/Delete: O(1)',
           'queue': 'Enqueue/Dequeue: O(1) • SC: O(n)',
@@ -642,9 +654,12 @@ import MainVisualizer from '../components/MainVisualizer3D';
           'selection-sort': ['Select minimum each pass', 'In-place operation', 'Low swap count', 'Usually unstable', 'Quadratic runtime'],
           'insertion-sort': ['Builds sorted prefix', 'Great for nearly sorted arrays', 'Stable and in-place', 'Low overhead for small input', 'Worst-case quadratic time'],
           'quick-sort': ['Divide and conquer method', 'Pivot selection & partition', 'Highly optimized in practice', 'Unstable sorting', 'Recursive call stack SC: O(log n)'],
+          'merge-sort': ['Divide and conquer strategy', 'Stable sorting algorithm', 'Guaranteed O(n log n) time', 'Requires auxiliary space O(n)', 'Ideal for linked lists & external sorting'],
+          'heap-sort': ['Uses binary max-heap structure', 'In-place sorting algorithm', 'Guaranteed O(n log n) worst-case', 'Unstable sorting method', 'No extra memory overhead O(1)'],
           'binary-search': ['Requires sorted input sequence', 'Divide search space in half each step', 'Uses Left, Right, & Mid index logic', 'TC: O(log n) logarithmic scale', 'Constant auxiliary space O(1)'],
           'bfs': ['Queue-driven traversal', 'Level by level visiting', 'Shortest path in unweighted graph', 'Useful for connectivity', 'Complexity O(V+E)'],
           'dfs': ['Stack/recursion driven', 'Depth-first exploration', 'Useful for cycle detection', 'Used in topological analysis', 'Complexity O(V+E)'],
+          'bfs-path': ['Grid-based obstacle avoidance', 'Explores frontier layer by layer', 'Guarantees shortest path on unweighted grid', 'Backtraces parent pointers for final route', 'Common in games and robotics'],
           'dijkstra-shortest-path': ['Shortest path for non-negative weights', 'Greedy distance relaxation', 'Tracks current best distances', 'Common in routing systems', 'Priority-queue optimization possible'],
           'linked-list': ['Node + next pointer model', 'Sequential access only', 'Fast insert/delete at head', 'Dynamic memory friendly', 'Poor random access'],
           'queue': ['FIFO behavior', 'Enqueue at rear', 'Dequeue at front', 'Used in scheduling/buffering', 'Core BFS structure'],
@@ -661,7 +676,7 @@ import MainVisualizer from '../components/MainVisualizer3D';
         var controlsCustomInput = document.getElementById('controls-custom-input');
         var controlsSearchTarget = document.getElementById('controls-search-target');
         var controlsGraphCount = document.getElementById('controls-graph-count');
-        var controlsDijkstra = document.getElementById('controls-dijkstra');
+        var controlsGridPath = document.getElementById('controls-grid-path');
         var controlsTree = document.getElementById('controls-tree');
         var controlsLinear = document.getElementById('controls-linear');
         var themeToggle = document.getElementById('themeToggle');
@@ -686,7 +701,7 @@ import MainVisualizer from '../components/MainVisualizer3D';
           setVisibility(controlsCustomInput, algo.indexOf('sort') >= 0 || algo === 'binary-search');
           setVisibility(controlsSearchTarget, algo === 'binary-search');
           setVisibility(controlsGraphCount, algo === 'bfs' || algo === 'dfs' || algo === 'dijkstra-shortest-path');
-          setVisibility(controlsDijkstra, false);
+          setVisibility(controlsGridPath, algo === 'bfs-path');
           setVisibility(controlsTree, algo === 'bst-insert');
           setVisibility(controlsLinear, algo === 'linked-list' || algo === 'queue' || algo === 'stack');
           window.dispatchEvent(new CustomEvent('algoChanged', { detail: { algo: algo } }));

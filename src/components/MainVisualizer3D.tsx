@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 type SortFrame = {
   arr: number[];
@@ -9,7 +9,7 @@ type SortFrame = {
 };
 
 type SortingPayload = {
-  algo: 'bubble-sort' | 'selection-sort' | 'insertion-sort' | 'quick-sort';
+  algo: 'bubble-sort' | 'selection-sort' | 'insertion-sort' | 'quick-sort' | 'merge-sort' | 'heap-sort';
   n: number;
   initial: number[];
   frames: SortFrame[];
@@ -42,7 +42,7 @@ type GraphFrame = {
 };
 
 type GridPathPayload = {
-  algo: 'bfs-path';
+  algo: 'bfs-path' | 'dfs-path';
   w: number;
   h: number;
   start: number;
@@ -182,6 +182,7 @@ const STYLE_INJECTION = (
 export default function MainVisualizer() {
   const [payload, setPayload] = useState<Payload>(null);
   const [currentStep, setCurrentStep] = useState(0);
+  const treeContainerRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
     console.log('🎬 MainVisualizer mounted, setting up event listener');
@@ -237,6 +238,25 @@ export default function MainVisualizer() {
       console.log('Event listeners removed');
     };
   }, []);
+
+  // Smoothly auto-scroll the BST canvas so the node being inserted/compared
+  // stays in view, even when the tree grows larger than the visible area.
+  useEffect(() => {
+    if (!payload || payload.algo !== 'bst-insert') return;
+    const container = treeContainerRef.current;
+    if (!container) return;
+
+    const frame = payload.frames?.[currentStep] || payload.frames?.[0];
+    if (!frame) return;
+
+    const focusId = frame.insertedId ?? frame.highlightIds?.[0];
+    if (focusId == null) return;
+
+    const target = container.querySelector(`[data-node-id="${focusId}"]`);
+    if (target && typeof (target as any).scrollIntoView === 'function') {
+      (target as Element).scrollIntoView({ behavior: 'smooth', block: 'center', inline: 'center' });
+    }
+  }, [payload, currentStep]);
 
   if (!payload) {
     return (
@@ -909,86 +929,99 @@ export default function MainVisualizer() {
     const frame = payload.frames[currentStep] || payload.frames[0];
     if (!frame) return <div>No frame data</div>;
 
-    const edgeMap = new Map<number, number[]>();
-    frame.edges.forEach(edge => {
-      if (!edgeMap.has(edge.from)) edgeMap.set(edge.from, []);
-      edgeMap.get(edge.from)!.push(edge.to);
+    // Overlap-free layout: position every node by its in-order index, which
+    // guarantees correct left-to-right BST ordering with fixed, non-shrinking
+    // spacing between siblings. This never collapses or overlaps subtrees no
+    // matter how deep or unbalanced the tree becomes (unlike a recursive
+    // halving-offset layout, which runs out of horizontal room within a few
+    // levels and stacks nodes on top of each other).
+    const NODE_R = 20;
+    const SPACING_X = 76;
+    const LEVEL_HEIGHT = 92;
+    const PAD_X = 50;
+    const PAD_Y = 46;
+
+    const nodeById = new Map(frame.nodes.map((n) => [n.id, n]));
+    const leftChild = new Map<number, number>();
+    const rightChild = new Map<number, number>();
+    frame.edges.forEach((edge) => {
+      const parentNode = nodeById.get(edge.from);
+      const childNode = nodeById.get(edge.to);
+      if (!parentNode || !childNode) return;
+      if (childNode.value < parentNode.value) leftChild.set(edge.from, edge.to);
+      else rightChild.set(edge.from, edge.to);
     });
 
-    const allChildIds = new Set(frame.edges.map(e => e.to));
-    const rootNode = frame.nodes.find(n => !allChildIds.has(n.id));
+    const childIds = new Set(frame.edges.map((e) => e.to));
+    const rootId = frame.nodes.find((n) => !childIds.has(n.id))?.id;
 
     const nodePositions = new Map<number, { x: number; y: number }>();
-    const layoutTree = (nodeId: number, x: number, y: number, xOffset: number) => {
-      nodePositions.set(nodeId, { x, y });
-      const children = edgeMap.get(nodeId) || [];
-      let childX = x - (children.length * xOffset) / 2;
+    let slotCount = 0;
+    let maxDepth = 0;
 
-      children.forEach((childId) => {
-        layoutTree(childId, childX, y + 70, xOffset / 2);
-        childX += xOffset;
-      });
+    const layoutInOrder = (nodeId: number | undefined, depth: number) => {
+      if (nodeId == null) return;
+      layoutInOrder(leftChild.get(nodeId), depth + 1);
+      nodePositions.set(nodeId, { x: slotCount * SPACING_X, y: depth * LEVEL_HEIGHT });
+      slotCount += 1;
+      maxDepth = Math.max(maxDepth, depth);
+      layoutInOrder(rightChild.get(nodeId), depth + 1);
     };
 
-    if (rootNode) {
-      layoutTree(rootNode.id, 200, 30, 110);
-    }
+    if (rootId != null) layoutInOrder(rootId, 0);
 
-    const rawPoints = Array.from(nodePositions.values());
-    const minX = rawPoints.length ? Math.min(...rawPoints.map((p) => p.x)) : 0;
-    const maxX = rawPoints.length ? Math.max(...rawPoints.map((p) => p.x)) : 400;
-    const minY = rawPoints.length ? Math.min(...rawPoints.map((p) => p.y)) : 0;
-    const maxY = rawPoints.length ? Math.max(...rawPoints.map((p) => p.y)) : 300;
-    const padX = 60;
-    const padY = 40;
-    const viewW = Math.max(680, (maxX - minX) + padX * 2);
-    const viewH = Math.max(340, (maxY - minY) + padY * 2);
-    
-    const mapPoint = (p: { x: number; y: number }) => ({
-      x: p.x - minX + padX,
-      y: p.y - minY + padY
-    });
+    const contentWidth = slotCount > 0 ? (slotCount - 1) * SPACING_X : 0;
+    const contentHeight = slotCount > 0 ? maxDepth * LEVEL_HEIGHT : 0;
+    const viewW = Math.max(360, contentWidth + PAD_X * 2 + NODE_R * 2);
+    const viewH = Math.max(260, contentHeight + PAD_Y * 2 + NODE_R * 2);
+
+    const mapPoint = (p: { x: number; y: number }) => ({ x: p.x + PAD_X, y: p.y + PAD_Y });
 
     return (
       <div style={{ padding: '24px' }}>
         {STYLE_INJECTION}
-        <h3 style={{ textAlign: 'center', marginBottom: '24px', fontWeight: 700 }}>
+        <h3 style={{ textAlign: 'center', marginBottom: '8px', fontWeight: 700 }}>
           Binary Search Tree Insertion
         </h3>
+        <p style={{ textAlign: 'center', marginBottom: '20px', fontSize: '12px', color: 'var(--text-muted)' }}>
+          {slotCount > 0 ? `${slotCount} node${slotCount === 1 ? '' : 's'} placed - max depth ${maxDepth + 1}` : 'Waiting for the first insertion...'}
+          {' '}| Scroll to explore the full tree
+        </p>
 
-        <div className="glass-visualizer" style={{
-          padding: '16px',
-          overflow: 'auto',
-          minHeight: '320px',
-          maxHeight: '60vh',
-          display: 'flex',
-          justifyContent: 'center',
-          background: 'var(--canvas-bg)'
-        }}>
+        <div
+          ref={treeContainerRef}
+          className="glass-visualizer"
+          style={{
+            padding: '20px',
+            overflow: 'auto',
+            minHeight: '320px',
+            maxHeight: '65vh',
+            background: 'var(--canvas-bg)',
+            scrollBehavior: 'smooth'
+          }}
+        >
           <svg
-            width="100%"
-            height={Math.max(300, viewH)}
+            width={viewW}
+            height={viewH}
             viewBox={`0 0 ${viewW} ${viewH}`}
-            style={{ minWidth: `${Math.min(1000, viewW)}px`, transition: 'all 0.3s' }}
+            style={{ display: 'block', margin: '0 auto' }}
           >
             {renderSVGDefs()}
-            
+
             {/* Bezier Connectors */}
             {frame.edges.map((edge, idx) => {
               const fromPos = nodePositions.get(edge.from);
               const toPos = nodePositions.get(edge.to);
               if (!fromPos || !toPos) return null;
-              
+
               const fromMapped = mapPoint(fromPos);
               const toMapped = mapPoint(toPos);
-              
+
               const controlY = (fromMapped.y + toMapped.y) / 2;
               const dPath = `M ${fromMapped.x} ${fromMapped.y} C ${fromMapped.x} ${controlY}, ${toMapped.x} ${controlY}, ${toMapped.x} ${toMapped.y}`;
-              
-              const parent = frame.nodes.find((n) => n.id === edge.from);
-              const child = frame.nodes.find((n) => n.id === edge.to);
-              const isLeft = parent && child ? child.value < parent.value : false;
-              
+
+              const isLeft = leftChild.get(edge.from) === edge.to;
+
               return (
                 <g key={`edge-${idx}`}>
                   <path
@@ -996,9 +1029,12 @@ export default function MainVisualizer() {
                     fill="none"
                     stroke="var(--border-input)"
                     strokeWidth="2.5"
-                    style={{ transition: 'all 0.3s' }}
+                    style={{ transition: 'd 0.4s cubic-bezier(0.4, 0, 0.2, 1), stroke 0.3s' }}
                   />
-                  <g transform={`translate(${(fromMapped.x + toMapped.x) / 2}, ${(fromMapped.y + toMapped.y) / 2})`}>
+                  <g
+                    transform={`translate(${(fromMapped.x + toMapped.x) / 2}, ${(fromMapped.y + toMapped.y) / 2})`}
+                    style={{ transition: 'transform 0.4s cubic-bezier(0.4, 0, 0.2, 1)' }}
+                  >
                     <circle r="8" fill="var(--bg-glass-solid)" stroke="var(--border-glass)" strokeWidth="1" />
                     <text
                       textAnchor="middle"
@@ -1036,42 +1072,53 @@ export default function MainVisualizer() {
               }
 
               return (
-                <g key={`node-${node.id}`} transform={`translate(${mapped.x}, ${mapped.y})`} className="animate-scale-in">
-                  <circle
-                    cx="0"
-                    cy="0"
-                    r="20"
-                    fill={fill}
-                    stroke={borderStroke}
-                    strokeWidth="2"
-                    filter={filter}
-                    style={{ transition: 'all 0.3s' }}
-                  />
-                  {isHighlighted && !isInserted && (
+                <g
+                  key={`node-${node.id}`}
+                  data-node-id={node.id}
+                  transform={`translate(${mapped.x}, ${mapped.y})`}
+                  style={{ transition: 'transform 0.4s cubic-bezier(0.4, 0, 0.2, 1)' }}
+                >
+                  {/* Mount animation lives on this inner group (no transform
+                      attribute of its own) so the CSS scale keyframes never
+                      clash with - and silently discard - the outer group's
+                      translate() positioning attribute. */}
+                  <g className="animate-scale-in">
                     <circle
                       cx="0"
                       cy="0"
-                      r="25"
-                      fill="none"
-                      stroke="#fbbf24"
-                      strokeWidth="1.5"
-                      opacity="0.5"
-                      className="pulse-node"
+                      r={NODE_R}
+                      fill={fill}
+                      stroke={borderStroke}
+                      strokeWidth="2"
+                      filter={filter}
+                      style={{ transition: 'fill 0.3s, filter 0.3s' }}
                     />
-                  )}
-                  <text
-                    x="0"
-                    y="0"
-                    textAnchor="middle"
-                    dy="0.32em"
-                    fill="white"
-                    fontSize="11"
-                    fontWeight="800"
-                    fontFamily="var(--font-mono)"
-                    pointerEvents="none"
-                  >
-                    {node.value}
-                  </text>
+                    {isHighlighted && !isInserted && (
+                      <circle
+                        cx="0"
+                        cy="0"
+                        r={NODE_R + 5}
+                        fill="none"
+                        stroke="#fbbf24"
+                        strokeWidth="1.5"
+                        opacity="0.5"
+                        className="pulse-node"
+                      />
+                    )}
+                    <text
+                      x="0"
+                      y="0"
+                      textAnchor="middle"
+                      dy="0.32em"
+                      fill="white"
+                      fontSize="11"
+                      fontWeight="800"
+                      fontFamily="var(--font-mono)"
+                      pointerEvents="none"
+                    >
+                      {node.value}
+                    </text>
+                  </g>
                 </g>
               );
             })}
@@ -1608,13 +1655,13 @@ export default function MainVisualizer() {
   };
 
   const renderVisualizationContent = () => {
-    if (payload.algo === 'bubble-sort' || payload.algo === 'selection-sort' || payload.algo === 'insertion-sort' || payload.algo === 'quick-sort') {
+    if (payload.algo === 'bubble-sort' || payload.algo === 'selection-sort' || payload.algo === 'insertion-sort' || payload.algo === 'quick-sort' || payload.algo === 'merge-sort' || payload.algo === 'heap-sort') {
       return renderSortingVisualization(payload as any);
     } else if (payload.algo === 'binary-search') {
       return renderBinarySearchVisualization(payload);
     } else if (payload.algo === 'bfs' || payload.algo === 'dfs') {
       return renderBFSDFSVisualization(payload as BFSPayload);
-    } else if (payload.algo === 'bfs-path' || payload.algo === 'dijkstra-shortest-path') {
+    } else if (payload.algo === 'bfs-path' || payload.algo === 'dfs-path' || payload.algo === 'dijkstra-shortest-path') {
       return renderPathfindingVisualization(payload as GridPathPayload | DijkstraGraphPayload);
     } else if (payload.algo === 'bst-insert') {
       return renderTreeVisualization(payload as TreePayload);

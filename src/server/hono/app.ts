@@ -22,6 +22,8 @@ type BubbleFrame = {
   compare?: [number, number];
   swapped?: [number, number];
   sortedIndices: number[];
+  comparisons?: number;
+  swaps?: number;
   log: string;
 };
 
@@ -34,6 +36,8 @@ type QuickFrame = {
   pivotIndex?: number;
   range?: [number, number];
   sortedIndices: number[];
+  comparisons?: number;
+  swaps?: number;
   log: string;
 };
 
@@ -80,13 +84,17 @@ function generateBubbleSortFrames(arrInput: number[]) {
   const n = arr.length;
   const frames: BubbleFrame[] = [];
   const initial = [...arr];
+  let comparisons = 0;
+  let swaps = 0;
 
   const pushFrame = (log: string, compare?: [number, number], swapped?: [number, number], sortedIndices?: number[]) => {
     frames.push({
       arr: [...arr],
       compare,
       swapped,
-      sortedIndices: sortedIndices ? [...sortedIndices] : []
+      sortedIndices: sortedIndices ? [...sortedIndices] : [],
+      comparisons,
+      swaps
     } as any);
     // Add log retroactively
     frames[frames.length - 1].log = log;
@@ -99,12 +107,14 @@ function generateBubbleSortFrames(arrInput: number[]) {
       const sortedIndices = [];
       for (let k = n - i; k < n; k++) sortedIndices.push(k);
 
+      comparisons++;
       pushFrame(`Comparing elements at index ${j} (${arr[j]}) and index ${j + 1} (${arr[j + 1]})`, [j, j + 1], undefined, sortedIndices);
 
       if (arr[j] > arr[j + 1]) {
         const tmp = arr[j];
         arr[j] = arr[j + 1];
         arr[j + 1] = tmp;
+        swaps++;
 
         pushFrame(`Swapped index ${j} and ${j + 1} because ${tmp} > ${arr[j]}`, [j, j + 1], [j, j + 1], sortedIndices);
       }
@@ -124,13 +134,17 @@ function generateSelectionSortFrames(arrInput: number[]) {
   const n = arr.length;
   const frames: SortFrame[] = [];
   const initial = [...arr];
+  let comparisons = 0;
+  let swaps = 0;
 
   const pushFrame = (log: string, compare?: [number, number], swapped?: [number, number], sortedIndices?: number[]) => {
     frames.push({
       arr: [...arr],
       compare,
       swapped,
-      sortedIndices: sortedIndices ? [...sortedIndices] : []
+      sortedIndices: sortedIndices ? [...sortedIndices] : [],
+      comparisons,
+      swaps
     } as any);
     frames[frames.length - 1].log = log;
   };
@@ -148,6 +162,7 @@ function generateSelectionSortFrames(arrInput: number[]) {
     pushFrame(`Set current index ${i} (${arr[i]}) as minimum. Search for smaller element in remaining unsorted portion.`, undefined, undefined, sortedIndicesBase(i));
 
     for (let j = i + 1; j < n; j++) {
+      comparisons++;
       pushFrame(`Compare index ${minIdx} (${arr[minIdx]}) with index ${j} (${arr[j]})`, [minIdx, j], undefined, sortedIndicesBase(i));
       if (arr[j] < arr[minIdx]) {
         minIdx = j;
@@ -159,6 +174,7 @@ function generateSelectionSortFrames(arrInput: number[]) {
       const tmp = arr[i];
       arr[i] = arr[minIdx];
       arr[minIdx] = tmp;
+      swaps++;
       pushFrame(`Swap index ${i} (${tmp}) with minimum at index ${minIdx} (${arr[i]})`, [i, minIdx], [i, minIdx], sortedIndicesBase(i));
     }
 
@@ -174,13 +190,17 @@ function generateInsertionSortFrames(arrInput: number[]) {
   const n = arr.length;
   const frames: SortFrame[] = [];
   const initial = [...arr];
+  let comparisons = 0;
+  let swaps = 0;
 
   const pushFrame = (log: string, compare?: [number, number], swapped?: [number, number], sortedIndices?: number[]) => {
     frames.push({
       arr: [...arr],
       compare,
       swapped,
-      sortedIndices: sortedIndices ? [...sortedIndices] : []
+      sortedIndices: sortedIndices ? [...sortedIndices] : [],
+      comparisons,
+      swaps
     } as any);
     frames[frames.length - 1].log = log;
   };
@@ -201,10 +221,13 @@ function generateInsertionSortFrames(arrInput: number[]) {
     pushFrame(`Pick element at index ${i} (value: ${key}) and insert into sorted prefix.`, [j, i], undefined, sortedPrefix(i));
 
     while (j >= 0 && arr[j] > key) {
+      comparisons++;
       arr[j + 1] = arr[j];
+      swaps++;
       pushFrame(`Shift element ${arr[j]} from index ${j} to index ${j + 1}`, [j, j + 1], [j, j + 1], sortedPrefix(i));
       j--;
     }
+    if (j >= 0) comparisons++; // account for the final, loop-terminating comparison
 
     arr[j + 1] = key;
     pushFrame(`Placed key value ${key} at index ${j + 1}. Sorted prefix length increased.`, undefined, undefined, sortedPrefix(i + 1));
@@ -220,6 +243,8 @@ function generateQuickSortFrames(arrInput: number[]) {
   const frames: QuickFrame[] = [];
   const initial = [...arr];
   const sorted = new Set<number>();
+  let comparisons = 0;
+  let swaps = 0;
 
   const pushFrame = (log: string, compare?: [number, number], swapped?: [number, number], pivotIndex?: number, range?: [number, number]) => {
     frames.push({
@@ -229,6 +254,8 @@ function generateQuickSortFrames(arrInput: number[]) {
       pivotIndex,
       range,
       sortedIndices: Array.from(sorted),
+      comparisons,
+      swaps,
       log
     });
   };
@@ -255,18 +282,21 @@ function generateQuickSortFrames(arrInput: number[]) {
     
     let i = low - 1;
     for (let j = low; j < high; j++) {
+      comparisons++;
       pushFrame(`Comparing index ${j} (${arr[j]}) with pivot ${pivot}`, [j, high], undefined, high, [low, high]);
       if (arr[j] < pivot) {
         i++;
         const tmp = arr[i];
         arr[i] = arr[j];
         arr[j] = tmp;
+        swaps++;
         pushFrame(`Swapped index ${i} (${arr[i]}) and index ${j} (${arr[j]}) since ${arr[i]} < pivot ${pivot}`, [i, j], [i, j], high, [low, high]);
       }
     }
     const tmp = arr[i + 1];
     arr[i + 1] = arr[high];
     arr[high] = tmp;
+    swaps++;
     pushFrame(`Placed pivot in final place: swap index ${i + 1} (${arr[i + 1]}) and pivot at index ${high} (${arr[high]})`, [i + 1, high], [i + 1, high], i + 1, [low, high]);
     return i + 1;
   }
@@ -275,6 +305,168 @@ function generateQuickSortFrames(arrInput: number[]) {
   for (let idx = 0; idx < n; idx++) sorted.add(idx);
   pushFrame(`Quick Sort completed! Sorted array: [${arr.join(', ')}]`);
 
+  return { initial, frames };
+}
+
+function generateMergeSortFrames(arrInput: number[]) {
+  const arr = [...arrInput];
+  const n = arr.length;
+  const frames: QuickFrame[] = [];
+  const initial = [...arr];
+  const sortedRanges: Array<[number, number]> = [];
+  let comparisons = 0;
+  let swaps = 0;
+
+  const currentSortedIndices = () => {
+    const set = new Set<number>();
+    for (const [lo, hi] of sortedRanges) {
+      for (let k = lo; k <= hi; k++) set.add(k);
+    }
+    return Array.from(set);
+  };
+
+  const pushFrame = (log: string, compare?: [number, number], swapped?: [number, number], range?: [number, number]) => {
+    frames.push({
+      arr: [...arr],
+      compare,
+      swapped,
+      range,
+      sortedIndices: currentSortedIndices(),
+      comparisons,
+      swaps,
+      log
+    });
+  };
+
+  pushFrame(`Initial array: [${arr.join(', ')}]. Ready to start Merge Sort.`);
+
+  function mergeSort(low: number, high: number) {
+    if (low >= high) return;
+    const mid = Math.floor((low + high) / 2);
+    pushFrame(`Divide range [${low}, ${high}] at mid index ${mid} into [${low}, ${mid}] and [${mid + 1}, ${high}].`, undefined, undefined, [low, high]);
+    mergeSort(low, mid);
+    mergeSort(mid + 1, high);
+    merge(low, mid, high);
+  }
+
+  function merge(low: number, mid: number, high: number) {
+    const left = arr.slice(low, mid + 1);
+    const right = arr.slice(mid + 1, high + 1);
+    let i = 0;
+    let j = 0;
+    let k = low;
+
+    pushFrame(`Merging sorted sub-arrays [${left.join(', ')}] and [${right.join(', ')}] for range [${low}, ${high}].`, undefined, undefined, [low, high]);
+
+    while (i < left.length && j < right.length) {
+      comparisons++;
+      pushFrame(`Compare left value ${left[i]} with right value ${right[j]}.`, [low + i, mid + 1 + j], undefined, [low, high]);
+      if (left[i] <= right[j]) {
+        arr[k] = left[i];
+        i++;
+      } else {
+        arr[k] = right[j];
+        j++;
+      }
+      swaps++;
+      pushFrame(`Placed value ${arr[k]} into index ${k}.`, undefined, [k, k], [low, high]);
+      k++;
+    }
+    while (i < left.length) {
+      arr[k] = left[i];
+      swaps++;
+      pushFrame(`Copy remaining left value ${left[i]} into index ${k}.`, undefined, [k, k], [low, high]);
+      i++;
+      k++;
+    }
+    while (j < right.length) {
+      arr[k] = right[j];
+      swaps++;
+      pushFrame(`Copy remaining right value ${right[j]} into index ${k}.`, undefined, [k, k], [low, high]);
+      j++;
+      k++;
+    }
+
+    sortedRanges.push([low, high]);
+    pushFrame(`Merged range [${low}, ${high}] is now fully sorted: [${arr.slice(low, high + 1).join(', ')}].`, undefined, undefined, [low, high]);
+  }
+
+  mergeSort(0, n - 1);
+  sortedRanges.push([0, n - 1]);
+
+  pushFrame(`Merge Sort completed! Final sorted array: [${arr.join(', ')}]`);
+  return { initial, frames };
+}
+
+function generateHeapSortFrames(arrInput: number[]) {
+  const arr = [...arrInput];
+  const n = arr.length;
+  const frames: SortFrame[] = [];
+  const initial = [...arr];
+  const sorted = new Set<number>();
+  let comparisons = 0;
+  let swaps = 0;
+
+  const pushFrame = (log: string, compare?: [number, number], swapped?: [number, number]) => {
+    frames.push({
+      arr: [...arr],
+      compare,
+      swapped,
+      sortedIndices: Array.from(sorted),
+      comparisons,
+      swaps,
+      log
+    } as any);
+  };
+
+  pushFrame(`Initial array: [${arr.join(', ')}]. Ready to start Heap Sort. First, build a max-heap.`);
+
+  function siftDown(heapSize: number, root: number) {
+    let largest = root;
+    while (true) {
+      const left = 2 * largest + 1;
+      const right = 2 * largest + 2;
+      let candidate = largest;
+
+      if (left < heapSize) {
+        comparisons++;
+        pushFrame(`Compare node at index ${candidate} (${arr[candidate]}) with left child at index ${left} (${arr[left]}).`, [candidate, left]);
+        if (arr[left] > arr[candidate]) candidate = left;
+      }
+      if (right < heapSize) {
+        comparisons++;
+        pushFrame(`Compare current largest at index ${candidate} (${arr[candidate]}) with right child at index ${right} (${arr[right]}).`, [candidate, right]);
+        if (arr[right] > arr[candidate]) candidate = right;
+      }
+
+      if (candidate === largest) break;
+
+      const tmp = arr[largest];
+      arr[largest] = arr[candidate];
+      arr[candidate] = tmp;
+      swaps++;
+      pushFrame(`Swap index ${largest} and ${candidate} to restore max-heap property.`, [largest, candidate], [largest, candidate]);
+      largest = candidate;
+    }
+  }
+
+  for (let i = Math.floor(n / 2) - 1; i >= 0; i--) {
+    siftDown(n, i);
+  }
+  pushFrame(`Max-heap construction complete: [${arr.join(', ')}]. Largest element is now at the root (index 0).`);
+
+  for (let end = n - 1; end > 0; end--) {
+    const tmp = arr[0];
+    arr[0] = arr[end];
+    arr[end] = tmp;
+    swaps++;
+    sorted.add(end);
+    pushFrame(`Swap root (max value) at index 0 with index ${end}. Value ${arr[end]} is now in its final sorted position.`, [0, end], [0, end]);
+    siftDown(end, 0);
+  }
+  if (n > 0) sorted.add(0);
+
+  pushFrame(`Heap Sort completed! Final sorted array: [${arr.join(', ')}]`);
   return { initial, frames };
 }
 
@@ -591,6 +783,129 @@ function generateBfsPathFrames(w: number, h: number, obstacleDensity: number) {
   if (path.length) {
     for (let i = 0; i < path.length; i++) {
       pushFrame(`Highlighting shortest path trace: [${path.slice(0, i + 1).join(' → ')}]`, { pathPrefix: path.slice(0, i + 1), current: path[i], visited, frontier });
+    }
+  } else {
+    pushFrame('No path possible! Grid is completely blocked.', { current: -1 });
+  }
+
+  return {
+    w,
+    h,
+    start,
+    goal,
+    obstacles: Array.from(obstacles),
+    frames,
+    path
+  };
+}
+
+function generateAStarFrames(w: number, h: number, obstacleDensity: number) {
+  const total = w * h;
+  const start = 0;
+  const goal = total - 1;
+
+  const obstacles = new Set<number>();
+  const maxObstacles = Math.floor(total * obstacleDensity);
+  while (obstacles.size < maxObstacles) {
+    const idx = Math.floor(Math.random() * total);
+    if (idx === start || idx === goal) continue;
+    obstacles.add(idx);
+  }
+
+  const heuristic = (idx: number) => {
+    const x = idx % w;
+    const y = Math.floor(idx / w);
+    const gx = goal % w;
+    const gy = Math.floor(goal / w);
+    return Math.abs(x - gx) + Math.abs(y - gy);
+  };
+
+  const visited = new Set<number>();
+  const frontier = new Set<number>();
+  const parent = new Map<number, number | undefined>();
+  const gScore = new Map<number, number>();
+
+  const frames: GraphFrame[] = [];
+  const pushFrame = (log: string, frame: Omit<GraphFrame, 'visited' | 'frontier' | 'log'> & { visited?: Set<number>; frontier?: Set<number> }) => {
+    frames.push({
+      visited: Array.from(frame.visited ?? visited),
+      frontier: Array.from(frame.frontier ?? frontier),
+      current: frame.current,
+      pathPrefix: frame.pathPrefix,
+      log
+    });
+  };
+
+  pushFrame(`Initial A* Pathfinding grid: start is cell 0, goal is cell ${goal}. Heuristic = Manhattan distance to goal.`, { current: start });
+
+  gScore.set(start, 0);
+  frontier.add(start);
+  parent.set(start, undefined);
+  pushFrame(`Add start node to open set with f = g(0) + h(${heuristic(start)}) = ${heuristic(start)}.`, { current: start, frontier });
+
+  const open: Array<{ node: number; f: number }> = [{ node: start, f: heuristic(start) }];
+  const dirs = [
+    [1, 0],
+    [-1, 0],
+    [0, 1],
+    [0, -1]
+  ];
+
+  let found = false;
+
+  while (open.length) {
+    open.sort((a, b) => a.f - b.f);
+    const { node: current } = open.shift() as { node: number; f: number };
+    if (visited.has(current)) continue;
+
+    frontier.delete(current);
+    visited.add(current);
+    pushFrame(`Pop cell ${current} with lowest f-score from open set. Mark as visited.`, { current, visited, frontier });
+
+    if (current === goal) {
+      found = true;
+      pushFrame(`Goal cell ${goal} reached! Path tracing begins.`, { current, visited, frontier });
+      break;
+    }
+
+    const cx = current % w;
+    const cy = Math.floor(current / w);
+
+    for (const [dx, dy] of dirs) {
+      const nx = cx + dx;
+      const ny = cy + dy;
+      if (nx < 0 || nx >= w || ny < 0 || ny >= h) continue;
+
+      const ni = ny * w + nx;
+      if (obstacles.has(ni)) continue;
+      if (visited.has(ni)) continue;
+
+      const tentativeG = (gScore.get(current) ?? 0) + 1;
+      if (tentativeG < (gScore.get(ni) ?? Number.POSITIVE_INFINITY)) {
+        gScore.set(ni, tentativeG);
+        parent.set(ni, current);
+        const f = tentativeG + heuristic(ni);
+        open.push({ node: ni, f });
+        frontier.add(ni);
+        pushFrame(`Relax cell ${ni}: g=${tentativeG}, h=${heuristic(ni)}, f=${f}. Set parent to ${current} and add to open set.`, { current: ni, visited, frontier });
+      }
+    }
+  }
+
+  let path: number[] = [];
+  if (found && parent.has(goal)) {
+    const rev: number[] = [];
+    let cur: number | undefined = goal;
+    while (typeof cur === 'number') {
+      rev.push(cur);
+      cur = parent.get(cur);
+    }
+    path = rev.reverse();
+  }
+
+  if (path.length) {
+    for (let i = 0; i < path.length; i++) {
+      pushFrame(`Highlighting optimal path trace: [${path.slice(0, i + 1).join(' → ')}]`, { pathPrefix: path.slice(0, i + 1), current: path[i], visited, frontier });
     }
   } else {
     pushFrame('No path possible! Grid is completely blocked.', { current: -1 });
@@ -979,6 +1294,7 @@ function generateQueueFrames() {
     elements.push({ id: nextId++, value });
     frames.push({
       elements: elements.map(e => ({ ...e })),
+      front: 0,
       rear: elements.length - 1,
       operation: `Enqueue ${value}`,
       log: `Enqueue operation: Insert value ${value} at queue rear index ${elements.length - 1}.`
@@ -1145,6 +1461,34 @@ app.post('/api/visualize/quick-sort', async (c) => {
   return c.html(`<div id="frames-json-root" data-algo="quick-sort" data-frames='${json}'></div>`);
 });
 
+app.post('/api/visualize/merge-sort', async (c) => {
+  const form = await c.req.parseBody().catch(() => null);
+  const nRaw = (form && typeof (form as any).get === 'function') ? (form as any).get('n') : undefined;
+  const customRaw = (form && typeof (form as any).get === 'function') ? (form as any).get('customInput') : undefined;
+
+  const n = clampInt(nRaw ?? (form as any)?.n, 5, 25, 15);
+  const customInputVal = customRaw ?? (form as any)?.customInput;
+  const arr = parseCustomArray(customInputVal, 5, 25, n);
+
+  const payload = generateMergeSortFrames(arr);
+  const json = safeJSONForScript({ algo: 'merge-sort', n: arr.length, ...payload });
+  return c.html(`<div id="frames-json-root" data-algo="merge-sort" data-frames='${json}'></div>`);
+});
+
+app.post('/api/visualize/heap-sort', async (c) => {
+  const form = await c.req.parseBody().catch(() => null);
+  const nRaw = (form && typeof (form as any).get === 'function') ? (form as any).get('n') : undefined;
+  const customRaw = (form && typeof (form as any).get === 'function') ? (form as any).get('customInput') : undefined;
+
+  const n = clampInt(nRaw ?? (form as any)?.n, 5, 25, 15);
+  const customInputVal = customRaw ?? (form as any)?.customInput;
+  const arr = parseCustomArray(customInputVal, 5, 25, n);
+
+  const payload = generateHeapSortFrames(arr);
+  const json = safeJSONForScript({ algo: 'heap-sort', n: arr.length, ...payload });
+  return c.html(`<div id="frames-json-root" data-algo="heap-sort" data-frames='${json}'></div>`);
+});
+
 app.post('/api/visualize/binary-search', async (c) => {
   const form = await c.req.parseBody().catch(() => null);
   const nRaw = (form && typeof (form as any).get === 'function') ? (form as any).get('n') : undefined;
@@ -1156,7 +1500,8 @@ app.post('/api/visualize/binary-search', async (c) => {
   const arr = parseCustomArray(customInputVal, 5, 25, n);
 
   // Parse target to search (defaults to a random value from the array if not specified)
-  const target = targetRaw ? clampInt(targetRaw, 1, 100, 15) : arr[Math.floor(Math.random() * arr.length)];
+  const targetInputVal = targetRaw ?? (form as any)?.target;
+  const target = targetInputVal ? clampInt(targetInputVal, 1, 100, 15) : arr[Math.floor(Math.random() * arr.length)];
 
   const payload = generateBinarySearchFrames(arr, target);
   const json = safeJSONForScript({ algo: 'binary-search', n: arr.length, ...payload });
@@ -1202,6 +1547,25 @@ app.post('/api/visualize/bfs-path', async (c) => {
   return c.html(`<div id="frames-json-root" data-algo="bfs-path" data-frames='${json}'></div>`);
 });
 
+app.post('/api/visualize/a-star', async (c) => {
+  const form = await c.req.parseBody().catch(() => null);
+  const wRaw = (form && typeof (form as any).get === 'function') ? (form as any).get('w') : undefined;
+  const hRaw = (form && typeof (form as any).get === 'function') ? (form as any).get('h') : undefined;
+  const dRaw = (form && typeof (form as any).get === 'function') ? (form as any).get('obstacleDensity') : undefined;
+
+  const w = clampInt(wRaw ?? (form as any)?.w, 5, 12, 10);
+  const h = clampInt(hRaw ?? (form as any)?.h, 5, 12, 10);
+  const density = (() => {
+    const n = typeof dRaw === 'string' ? Number(dRaw) : typeof dRaw === 'number' ? dRaw : Number((form as any)?.obstacleDensity);
+    if (!Number.isFinite(n)) return 0.2;
+    return Math.max(0, Math.min(0.45, n));
+  })();
+
+  const payload = generateAStarFrames(w, h, density);
+  const json = safeJSONForScript({ algo: 'a-star', ...payload });
+  return c.html(`<div id="frames-json-root" data-algo="a-star" data-frames='${json}'></div>`);
+});
+
 app.post('/api/visualize/bst-insert', async (c) => {
   const form = await c.req.parseBody().catch(() => null);
   const countRaw = (form && typeof (form as any).get === 'function') ? (form as any).get('count') : undefined;
@@ -1222,6 +1586,25 @@ app.post('/api/visualize/dijkstra-shortest-path', async (c) => {
   return c.html(`<div id="frames-json-root" data-algo="dijkstra-shortest-path" data-frames='${json}'></div>`);
 });
 
+app.post('/api/visualize/graph-bfs', async (c) => {
+  const form = await c.req.parseBody().catch(() => null);
+  const wRaw = (form && typeof (form as any).get === 'function') ? (form as any).get('w') : undefined;
+  const hRaw = (form && typeof (form as any).get === 'function') ? (form as any).get('h') : undefined;
+  const dRaw = (form && typeof (form as any).get === 'function') ? (form as any).get('obstacleDensity') : undefined;
+
+  const w = clampInt(wRaw ?? (form as any)?.w, 5, 12, 10);
+  const h = clampInt(hRaw ?? (form as any)?.h, 5, 12, 10);
+  const density = (() => {
+    const n = typeof dRaw === 'string' ? Number(dRaw) : typeof dRaw === 'number' ? dRaw : Number((form as any)?.obstacleDensity);
+    if (!Number.isFinite(n)) return 0.2;
+    return Math.max(0, Math.min(0.45, n));
+  })();
+
+  const payload = generateBfsPathFrames(w, h, density);
+  const json = safeJSONForScript({ algo: 'bfs-path', ...payload });
+  return c.html(`<div id="frames-json-root" data-algo="bfs-path" data-frames='${json}'></div>`);
+});
+
 app.post('/api/visualize/graph-dfs', async (c) => {
   const form = await c.req.parseBody().catch(() => null);
   const wRaw = (form && typeof (form as any).get === 'function') ? (form as any).get('w') : undefined;
@@ -1237,27 +1620,8 @@ app.post('/api/visualize/graph-dfs', async (c) => {
   })();
 
   const payload = generateDfsFrames(w, h, density);
-  const json = safeJSONForScript({ algo: 'dfs', ...payload });
-  return c.html(`<div id="frames-json-root" data-algo="dfs" data-frames='${json}'></div>`);
-});
-
-app.post('/api/visualize/dfs', async (c) => {
-  const form = await c.req.parseBody().catch(() => null);
-  const wRaw = (form && typeof (form as any).get === 'function') ? (form as any).get('w') : undefined;
-  const hRaw = (form && typeof (form as any).get === 'function') ? (form as any).get('h') : undefined;
-  const dRaw = (form && typeof (form as any).get === 'function') ? (form as any).get('obstacleDensity') : undefined;
-
-  const w = clampInt(wRaw ?? (form as any)?.w, 5, 12, 10);
-  const h = clampInt(hRaw ?? (form as any)?.h, 5, 12, 10);
-  const density = (() => {
-    const n = typeof dRaw === 'string' ? Number(dRaw) : typeof dRaw === 'number' ? dRaw : Number((form as any)?.obstacleDensity);
-    if (!Number.isFinite(n)) return 0.2;
-    return Math.max(0, Math.min(0.45, n));
-  })();
-
-  const payload = generateDfsFrames(w, h, density);
-  const json = safeJSONForScript({ algo: 'dfs', ...payload });
-  return c.html(`<div id="frames-json-root" data-algo="dfs" data-frames='${json}'></div>`);
+  const json = safeJSONForScript({ algo: 'dfs-path', ...payload });
+  return c.html(`<div id="frames-json-root" data-algo="dfs-path" data-frames='${json}'></div>`);
 });
 
 app.post('/api/visualize/linked-list', async (c) => {
